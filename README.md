@@ -1,799 +1,800 @@
-# Post-it per desktop (v1.16.6)
+# Desktop Post-it (v1.16.8)
 
-Piccola applicazione Windows: icona a forma di post-it nella tray bar;
-con un **doppio clic sull'icona** appare un post-it sul desktop.
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
 
-## Funzionalità attuali
-- Icona nella tray bar disegnata a runtime (quadratino giallo con angolo piegato).
-- Doppio clic sinistro sull'icona → nuovo post-it (260×260 px), posizionato
-  AL CENTRO dello schermo (su PC con piu' monitor, quello dove c'e' il
-  puntatore) e messo davanti a tutte le altre finestre aperte in quel momento
-  (poi si puo' ancora coprire, non resta inchiodato in primo piano).
-- Post-it senza bordi: si trascina dalla striscia superiore (quella del
-  titolo) o dal bordo esterno; si ridimensiona dal bordo destro, dal bordo
-  inferiore o dall'angolo in basso a destra (dimensione minima 140x44).
-  Trascinando, il post-it si aggancia ai bordi dello schermo e ai lati degli
-  altri post-it (opzione "Finestre magnetiche" nel menu tray).
-- Pergamena sulla striscia (in alto a sinistra): un clic **arrotola** il post-it
-  (resta visibile solo la striscia del titolo) e l'icona passa da pergamena
-  aperta a pergamena arrotolata; un secondo clic lo **riapre** alle dimensioni
-  originali e l'icona torna aperta (vedi Novita' v1.16.4).
-- Area di scrittura: la barra di scorrimento verticale compare da sola quando il
-  testo non entra, e sparisce quando il testo torna a entrare (vedi Novita' v1.5).
-- Menu tray: "Nuovo post-it", "Proprieta" (impostazioni per le NUOVE finestre),
+Small Windows application: a post-it shaped icon in the tray bar;
+with a **double click on the icon** a post-it appears on the desktop.
+
+## Current features
+- Tray bar icon drawn at runtime (small yellow square with a folded corner).
+- Left double click on the icon → new post-it (260×260 px), positioned
+  in the CENTER of the screen (on PCs with more than one monitor, the one where
+  the pointer is) and brought in front of all other windows open at that moment
+  (it can still be covered afterwards; it does not stay pinned on top).
+- Post-it without borders: drag it from the top strip (the title one) or from the
+  outer edge; resize it from the right edge, the bottom edge or the bottom-right
+  corner (minimum size 140x44). While dragging, the post-it snaps to the screen
+  edges and to the sides of other post-it notes ("Finestre magnetiche" option in
+  the tray menu).
+- Scroll on the strip (top left): one click **rolls up** the post-it
+  (only the title strip stays visible) and the icon changes from an open
+  scroll to a rolled scroll; a second click **reopens** it at the original size
+  and the icon goes back to open (see New in v1.16.4).
+- Writing area: the vertical scrollbar appears by itself when the
+  text does not fit, and disappears when the text fits again (see New in v1.5).
+- Tray menu: "Nuovo post-it", "Proprieta" (settings for NEW windows),
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
-  desktop" (resta grigia se sul PC c'e' un solo desktop virtuale),
-  "Registro di debug" (accende/spegne la diagnostica scritta in debug.log),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.6)"** (numero di
-  release, cartella dei dati e conteggi: vedi Novita' v1.6), "Esci". La punta
-  dell'icona riporta il numero di versione ("Post-it v1.16.6 - doppio clic per un
+  desktop" (stays greyed out if the PC has only one virtual desktop),
+  "Registro di debug" (turns the debug.log diagnostics on/off),
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.8)"** (release
+  number, data folder and counts: see New in v1.6), "Esci". The icon
+  tooltip shows the version number ("Post-it v1.16.8 - doppio clic per un
   nuovo biglietto").
-- Finestra Proprieta (dalla tray): colore pastello (giallo, verde, celeste, viola)
-  scelto cliccando il pallino **o il riquadro colorato accanto**,
-  trasparenza a cursore, nome/dimensione del carattere, grassetto/corsivo,
-  anteprima live, checkbox "Mantieni la trasparenza al riavvio" (vedi Novita'
-  v1.16.3) e checkbox "Esegui automaticamente all'avvio di Windows".
-- Tasto destro su un post-it → menu con "Proprieta..." (impostazioni di quel
-  biglietto, titolo compreso - il titolo appare disegnato nella striscia
-  superiore, centrato, con la checkbox "Grassetto" nelle Proprieta'),
-  "Adatta altezza automaticamente" (spuntata: la finestra segue il testo, e se
-  il testo e' piu' alto dello schermo appare la barra verticale) e
-  "Adatta altezza al testo" (scatto singolo), "Sempre in primo piano"
-   (spuntato: il biglietto non viene coperto da nessuna finestra) e
-   "Chiudi post-it".
-- Tasto destro SUL TESTO SELEZIONATO (il clic deve cadere sopra la selezione) →
-  menu con i comandi del caso: "Taglia", "Copia", "Incolla" (grigio se negli
-  appunti non c'e' testo), "Elimina" (cancella la selezione), "Seleziona tutto";
-  sotto la solita formattazione della sola selezione: "Font" (tipo di carattere),
-  "Misura" (dimensione), "Stile" (grassetto, corsivo, sottolineato), "Colore
-  testo" e "Colore sfondo" (tabelle di colori + "Altri colori..."), "Inserisci
-  URL" (trasforma la selezione in un link a un indirizzo web, mail o file).
-- Sul testo linkato il cursore del mouse diventa una "manina"; il link si
-  apre con CTRL+clic (un clic normale serve ancora a posizionarsi per
-  modificare il testo).
-- Note persistenti: ogni modifica (testo, formattazione, spostamento,
-  ridimensionamento, chiusura nota, uscita, logoff/spegnimento) salva in
-  %APPDATA%\PostItNote\notes.xml; al riavvio dell'app o del PC le note
-  ricompaiono dove erano (testo con formati e link, posizione, dimensione,
-  colore, trasparenza, carattere, titolo, "sempre in primo piano").
-- Backup automatico: ogni DUE minuti notes.xml viene copiato in tre file nella
-  stessa cartella (%APPDATA%\PostItNote), che scivolano come una pila (LIFO):
-  `notes_1_bck.xml` e' l'ultimo creato (il piu' recente), `notes_2_bck.xml` la
-  copia di 2 minuti fa, `notes_3_bck.xml` quella di 4 minuti fa (la piu'
-  vecchia). Ad ogni giro la 3 si elimina, la 2 diventa 3, la 1 diventa 2 e la
-  nuova copia prende il numero 1. All'avvio, se la copia 1 non esiste, viene
-  creata subito con il file appena letto.
-- Appena nasce un post-it, `notes.xml` e `notes_1_bck.xml` vengono riscritti
-  ALL'ISTANTE, senza aspettare il salvataggio periodico: la copia piu' recente
-  contiene sempre l'ultimo biglietto, anche se il PC si spegne di colpo. Se la
-  copia 1 ha meno di due minuti viene aggiornata senza far scorrere le altre:
-  creando tre biglietti di seguito non si buttano via le copie vecchie e la
-  distanza fra le copie resta di due minuti.
-- `notes.xml` non viene mai scritto "sul posto": prima si scrive `notes.xml.tmp`,
-  si forza il contenuto sul disco e solo allora il file nuovo sostituisce il
-  vecchio in un colpo solo. Se il PC si spegne di colpo mentre salva, il file che
-  c'era resta leggibile e non restano file `.tmp` in mezzo.
-- Archivio giornaliero: una volta al giorno (alla prima scrittura utile) viene messa
-  da parte una copia di `notes.xml` col nome `notes_giorno-AAAAMMGG.xml`; se ne
-  conservano le ultime 14, le piu' vecchie si eliminano da sole. Serve per guardare
-  indietro di giorni, non solo di minuti, ed e' l'ultima spiaggia quando `notes.xml`
-  e le tre copie di backup non si leggono.
-- Storico delle note cancellate: chiudendo un biglietto (la X della finestra o
-  "Chiudi post-it") il suo contenuto passa in `notes_cestino.xml` e non sparisce.
-  Dal menu tray **"Note cancellate (storico: N)"** si apre l'elenco (data di
-  cancellazione, titolo, contenuto): da li' la nota si puo' riaprire, togliere
-  dallo storico, oppure **eliminare tutto lo storico in un colpo** (con conferma).
-  Il numero nel menu e nella finestra e' sempre quello dell'elenco, aggiornato al
-  volo (vedi Novita' v1.2). Si conservano al massimo 300 note cancellate e
-  comunque non piu' vecchie di 60 giorni; le note vuote non vengono registrate.
-- Avvio singolo: una seconda copia dell'exe non viene avviata
-  (`PostItNote.exe --esci` chiede pero' all'istanza in esecuzione di
-  chiudersi correttamente, salvando: comodo per gli aggiornamenti).
+- Properties window (from the tray): pastel colour (yellow, green, light blue,
+  purple) chosen by clicking the **dot or the coloured square next to it**,
+  transparency slider, font name/size, bold/italic,
+  live preview, "Mantieni la trasparenza al riavvio" checkbox (see New in
+  v1.16.3) and "Esegui automaticamente all'avvio di Windows" checkbox.
+- Right click on a post-it → menu with "Proprieta..." (settings for that
+  note, title included - the title appears drawn in the top
+  strip, centred, with the "Grassetto" checkbox in Properties),
+  "Adatta altezza automaticamente" (checked: the window follows the text, and if
+  the text is taller than the screen the vertical bar appears) and
+  "Adatta altezza al testo" (single step), "Sempre in primo piano"
+  (checked: the note is not covered by any window) and
+  "Chiudi post-it".
+- Right click ON SELECTED TEXT (the click must land on the selection) →
+  menu with the relevant commands: "Taglia", "Copia", "Incolla" (grey if the
+  clipboard has no text), "Elimina" (deletes the selection), "Seleziona tutto";
+  below, the usual formatting of the selection only: "Font" (typeface),
+  "Misura" (size), "Stile" (bold, italic, underline), "Colore
+  testo" and "Colore sfondo" (colour tables + "Altri colori..."), "Inserisci
+  URL" (turns the selection into a link to a web address, mail or file).
+- Over linked text the mouse cursor becomes a "hand"; the link
+  opens with CTRL+click (a normal click is still used to position the
+  cursor for editing the text).
+- Persistent notes: every change (text, formatting, moving,
+  resizing, closing a note, exiting, logoff/shutdown) saves to
+  %APPDATA%\PostItNote\notes.xml; on restarting the app or the PC the notes
+  reappear where they were (text with formats and links, position, size,
+  colour, transparency, font, title, "always on top").
+- Automatic backup: every TWO minutes notes.xml is copied into three files in
+  the same folder (%APPDATA%\PostItNote), which slide like a stack (LIFO):
+  `notes_1_bck.xml` is the last one created (the most recent), `notes_2_bck.xml`
+  the copy from 2 minutes ago, `notes_3_bck.xml` the one from 4 minutes ago (the
+  oldest). Each round the 3 is deleted, the 2 becomes 3, the 1 becomes 2 and the
+  new copy takes number 1. At startup, if copy 1 does not exist, it is
+  created immediately with the file just read.
+- As soon as a post-it is born, `notes.xml` and `notes_1_bck.xml` are rewritten
+  INSTANTLY, without waiting for the periodic save: the most recent
+  copy always contains the last note, even if the PC shuts down suddenly. If
+  copy 1 is less than two minutes old it is updated without shifting the others:
+  creating three notes in a row does not throw away the old copies and the
+  distance between copies stays at two minutes.
+- `notes.xml` is never written "in place": first `notes.xml.tmp` is written,
+  the content is forced to disk and only then the new file replaces the
+  old one in one go. If the PC shuts down suddenly while saving, the file that
+  was there stays readable and no `.tmp` files are left behind.
+- Daily archive: once a day (at the first useful write) a copy of `notes.xml` is
+  set aside with the name `notes_giorno-AAAAMMGG.xml`; the last 14 are
+  kept, the oldest delete themselves. It is used to look back days, not just
+  minutes, and it is the last resort when `notes.xml`
+  and the three backup copies cannot be read.
+- History of deleted notes: closing a note (the window's X or
+  "Chiudi post-it") moves its content into `notes_cestino.xml` and it is not lost.
+  From the tray menu **"Note cancellate (storico: N)"** the list opens (date of
+  deletion, title, content): from there the note can be reopened, removed
+  from the history, or **delete the whole history in one go** (with confirmation).
+  The number in the menu and in the window is always the one from the list, updated
+  on the fly (see New in v1.2). At most 300 deleted notes are kept and
+  in any case no older than 60 days; empty notes are not recorded.
+- Single instance: a second copy of the exe is not started
+  (`PostItNote.exe --esci` however asks the running instance to
+  close properly, saving: handy for updates).
 
-## Novita' v1.16.6 (14/12/2026) - la pergamena diventa un'immagine vera: due icone a colori incorporate
+## New in v1.16.6 (14/12/2026) - the scroll becomes a real image: two colour icons embedded
 
-### Cosa c'e' di nuovo
+### What's new
 
-L'icona della striscia non e' piu' un disegno fatto a mano con GDI+: ora sono
-due **immagini a colori** vere, incorporate nell'exe come risorse. La pergamena
-**srotolata** (i rocchetti di legno col nastro rosso) si vede quando il post-it e'
-**aperto**; il **rotolo arrotolato** col nastro e il sigillo quando e' **chiuso**.
-Il gesto resta lo stesso: un clic arrotola, un altro riapre.
+The strip icon is no longer a hand-drawn GDI+ figure: now there are two
+real **colour images**, embedded in the exe as resources. The **unrolled**
+scroll (the wooden rollers with the red ribbon) is shown when the post-it is
+**open**; the **rolled-up scroll** with the ribbon and the seal when it is
+**closed**. The gesture stays the same: one click rolls up, another reopens.
 
-Le immagini hanno il fondo trasparente e vengono adattate alla striscia
-mantenendo le proporzioni, senza deformazioni. Se una risorsa non si caricasse,
-tornerebbe il vecchio disegno a tratteggio: la striscia resta sempre leggibile.
+The images have a transparent background and are adapted to the strip
+keeping the proportions, without distortion. If a resource fails to load,
+the old hatched drawing would come back: the strip always stays readable.
 
-### Misure prese (copia di prova con cartella dati isolata)
+### Measures taken (test copy with isolated data folder)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| Le due immagini si vedono bene e hanno il fondo trasparente | anteprima delle icone renderizzate come nella striscia, a zoom | pergamena aperta e rotolo chiusi nitidi, nessun alone |
-| Il toggle arrotola/srotola cambia icona | copia di prova con `--stripshot` | le due strisce usano l'icona giusta |
-| Le immagini sono davvero dentro l'exe | ispezione delle risorse del file compilato | `scroll_aperta.png` e `scroll_chiusa.png` presenti |
+| The two images are clearly visible and have a transparent background | preview of the icons rendered as in the strip, zoomed | open scroll and closed scroll sharp, no halo |
+| The roll/unroll toggle changes the icon | test copy with `--stripshot` | the two strips use the right icon |
+| The images are really inside the exe | inspection of the compiled file's resources | `scroll_aperta.png` and `scroll_chiusa.png` present |
 
-## Novita' v1.16.5 (14/12/2026) - la pergamena aperta, piu' leggera: aste sottili e foglio ondulato
+## New in v1.16.5 (14/12/2026) - the open scroll, lighter: thin rods and a wavy sheet
 
-### Cosa c'e' di nuovo
+### What's new
 
-L'icona della pergamena aperta e' stata alleggerita (variante scelta tra
-proposte grafiche): al posto delle barre piatte in alto e in basso ci sono ora
-due **aste sottilissime**, e il foglio ha i **bordi superiore e inferiore
-curvi** (ondulato), come una pergamena stesa. Lo stato arrotolato non cambia.
+The open scroll icon has been lightened (variant chosen among
+graphic proposals): instead of the flat bars at the top and bottom there are now
+two **very thin rods**, and the sheet has **curved top and bottom
+edges** (wavy), like a scroll stretched out. The rolled-up state does not change.
 
-### Misure prese (copia di prova con cartella dati isolata)
+### Measures taken (test copy with isolated data folder)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| La nuova icona aperta si disegna correttamente | rendering delle due pergamene su png (`--iconshot`) | foglio ondulato + aste sottili corretti |
-| Lo stato arrotolato non cambia | stesso rendering | identico alla v1.16.4 |
+| The new open icon is drawn correctly | rendering of the two scrolls to png (`--iconshot`) | wavy sheet + thin rods correct |
+| The rolled-up state does not change | same rendering | identical to v1.16.4 |
 
-## Novita' v1.16.4 (14/12/2026) - la pergamena sulla striscia: un clic arrotola il post-it, un altro lo riapre
+## New in v1.16.4 (14/12/2026) - the scroll on the strip: one click rolls the post-it up, another reopens it
 
-### Cosa c'e' di nuovo
+### What's new
 
-Sulla striscia del titolo, in alto a sinistra, c'e' ora una piccola **icona a
-forma di pergamena**:
+On the title strip, at the top left, there is now a small **scroll-shaped
+icon**:
 
-- **pergamena aperta** (il foglio disteso con i rocchetti in alto e in basso):
-  il post-it e' aperto. Cliccandoci sopra il post-it **si arrotola**: resta
-  visibile solo la striscia del titolo, come un biglietto arrotolato su se
-  stesso;
-- **pergamena arrotolata** (il tubo visto di lato con la spirale
-  all'estremita'): il post-it e' arrotolato. Cliccandoci di nuovo il post-it
-  **si riapre** alle sue dimensioni originali.
+- **open scroll** (the stretched sheet with the rollers at the top and bottom):
+  the post-it is open. Clicking on it **rolls the post-it up**: only
+  the title strip stays visible, like a note rolled up on
+  itself;
+- **rolled-up scroll** (the tube seen from the side with the spiral
+  at the end): the post-it is rolled up. Clicking again **reopens** the post-it
+  at its original size.
 
-L'icona cambia forma da sola quando si arrotola o si srotola, e il suo colore
-di sfondo segue la striscia del post-it (quindi il colore scelto nelle
-Proprieta'). Da arrotolato si puo' trascinare il post-it da tutta la striscia
-(tranne che dall'icona, che resta cliccabile per riaprirlo).
+The icon changes shape by itself when you roll up or unroll, and its background
+colour follows the post-it strip (so the colour chosen in
+Properties). From the rolled-up state you can drag the post-it from the whole strip
+(except from the icon, which stays clickable to reopen it).
 
-Arrotolando non si perde nulla: il post-it resta aperto (non viene chiuso ne'
-cancellato) e, se lo si salva da arrotolato, viene memorizzata la sua altezza
-piena, cosi' al riavvio riappare aperto com'era.
+Rolling up loses nothing: the post-it stays open (it is not closed nor
+deleted) and, if you save it while rolled up, its full height is
+stored, so on restart it reappears open as it was.
 
-### Misure prese (copia di prova con cartella dati isolata)
+### Measures taken (test copy with isolated data folder)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| L'icona si disegna nelle due forme | rendering del codice di disegno su png ingrandito 10x | pergamena aperta (foglio + rocchetti) e arrotolata (tubo + spirale) corrette |
-| Un clic arrotola: resta solo la striscia | interruptore di prova che invoca arrotola/srotola | altezza 53 -> 18 px (solo la striscia), dimensione minima 140x18 |
-| Un altro clic riapre alle dimensioni originali | idem | altezza tornata a 53 px |
-| Da arrotolato il salvataggio memorizza l'altezza piena | salvataggio da arrotolato e lettura del file | notes.xml contiene height=53 (non 18) |
-| L'icona e' cliccabile anche da arrotolata | ordine dei controlli nel hit-test | l'icona e' la prima condizione: cliccabile in entrambi gli stati |
-| Il titolo non finisce sotto l'icona | offset del rettangolo di disegno del titolo | il titolo parte da x=20, l'icona occupa x=2..18 |
+| The icon is drawn in the two shapes | rendering of the drawing code to png magnified 10x | open scroll (sheet + rollers) and rolled-up (tube + spiral) correct |
+| One click rolls up: only the strip stays | test switch that invokes roll/unroll | height 53 -> 18 px (only the strip), minimum size 140x18 |
+| Another click reopens at the original size | same | height back to 53 px |
+| From the rolled-up state the save stores the full height | save from the rolled-up state and read the file | notes.xml contains height=53 (not 18) |
+| The icon is clickable even when rolled up | order of the controls in the hit-test | the icon is the first condition: clickable in both states |
+| The title does not end up under the icon | offset of the title drawing rectangle | the title starts at x=20, the icon occupies x=2..18 |
 
-## Novita' v1.16.3 (08/12/2026) - la trasparenza si sceglie solo dalla finestra Proprieta, e la casella decide se vale anche al riavvio
+## New in v1.16.3 (08/12/2026) - transparency is chosen only from the Properties window, and the checkbox decides whether it also applies after restart
 
-### Cosa c'e' di nuovo
+### What's new
 
-Lo **slider della trasparenza e' stato tolto dal menu della tray bar** (era la
-novita' della v1.16.2): la trasparenza delle nuove finestre si sceglie ora solo
-dalla finestra **Proprieta** (dalla tray), dove il cursore c'e' gia'.
+The **transparency slider has been removed from the tray bar menu** (it was the
+new feature of v1.16.2): the transparency of new windows is now chosen only
+from the **Properties** window (from the tray), where the slider already is.
 
-Nella finestra Proprieta (contesto dell'app, non del singolo post-it) e'
-comparsa la casella **"Mantieni la trasparenza al riavvio"**:
+In the Properties window (app context, not the single post-it) the
+**"Mantieni la trasparenza al riavvio"** checkbox has appeared:
 
-- **accesa** (impostazione di default): il valore di trasparenza scelto viene
-  salvato e resta valido anche al riavvio dell'app;
-- **spenta**: il valore vale solo per la sessione in corso; al riavvio le nuove
-  finestre tornano alla trasparenza predefinita (100% opaca).
+- **on** (default setting): the chosen transparency value is
+  saved and stays valid even after the app restarts;
+- **off**: the value applies only to the current session; on restart the new
+  windows go back to the default transparency (100% opaque).
 
-La scelta della casella viene salvata in `notes.xml` (attributo `trasppersist`
-della radice). I post-it gia' aperti non cambiano: ognuno mantiene la
-trasparenza che aveva.
+The checkbox choice is saved in `notes.xml` (`trasppersist`
+attribute of the root). Already-open post-its do not change: each one keeps the
+transparency it had.
 
-### Misure prese (copia di prova con cartella dati isolata)
+### Measures taken (test copy with isolated data folder)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| Lo slider non c'e' piu' nel menu tray | ricerca nel sorgente | nessuna occorrenza: slider rimosso da menu, campi e metodi |
-| La casella c'e' solo nelle Proprieta' dell'app | finestra Proprieta costruita nei due contesti | presente solo in contesto app, assente in quello del post-it |
-| Casella spenta: al riavvio la trasparenza torna al default | salvataggio con opacity 0.6 e casella spenta, poi rilettura dal file | opacity 1.0 ripristinata |
-| Casella accesa: al riavvio il valore resta | salvataggio con opacity 0.6 e casella accesa, poi rilettura dal file | opacity 0.6 mantenuta |
+| The slider is no longer in the tray menu | search in the source | no occurrence: slider removed from menu, fields and methods |
+| The checkbox is only in the app Properties | Properties window built in the two contexts | present only in app context, absent in the post-it one |
+| Checkbox off: on restart transparency goes back to default | save with opacity 0.6 and checkbox off, then reread from the file | opacity 1.0 restored |
+| Checkbox on: on restart the value stays | save with opacity 0.6 and checkbox on, then reread from the file | opacity 0.6 kept |
 
-## Novita' v1.16.2 (08/12/2026) - la trasparenza si sceglie dal menu della tray bar e vale per tutte le nuove finestre
+## New in v1.16.2 (08/12/2026) - transparency is chosen from the tray bar menu and applies to all new windows
 
-### Cosa c'e' di nuovo
+### What's new
 
-Nel menu della tray bar, subito sotto "Proprieta", c'e' ora lo **slider della
-trasparenza** ("Trasparenza per le nuove finestre"). Si trascina e il valore:
+In the tray bar menu, right below "Proprieta", there is now the
+**transparency slider** ("Trasparenza per le nuove finestre"). Drag it and the value:
 
-- viene **salvato subito** nel file delle note;
-- diventa la trasparenza di **tutte le nuove finestre** create da quel momento
-  in poi (doppio clic sull'icona, "Nuovo post-it", ecc.);
-- **resta valido anche al riavvio** dell'app.
+- is **saved immediately** in the notes file;
+- becomes the transparency of **all new windows** created from that moment
+  on (double click on the icon, "Nuovo post-it", etc.);
+- **stays valid even after the app restarts**.
 
-I post-it gia' aperti non cambiano: ognuno mantiene la trasparenza che aveva.
-Lo slider si riallinea da solo al valore salvato ogni volta che si apre il menu,
-e resta coerente con la finestra "Proprieta" (che mostra e modifica lo stesso
-valore).
+Already-open post-its do not change: each one keeps the transparency it had.
+The slider realigns itself to the saved value every time the menu opens,
+and stays consistent with the "Proprieta" window (which shows and modifies the same
+value).
 
-### Misure prese (copia di prova con cartella dati isolata in `%LOCALAPPDATA%\Temp`)
+### Measures taken (test copy with isolated data folder in `%LOCALAPPDATA%\Temp`)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| Il valore dello slider viene salvato | slider portato a 40%, poi salvataggio | il file delle note contiene opacity 0.6 |
-| Le nuove finestre nascono con quel valore | creata una finestra dopo aver mosso lo slider | la nuova finestra ha Opacity 0.6 |
-| Il valore resiste al riavvio | impostazioni azzerate e rilette dal file | il valore 0.6 viene ripristinato |
+| The slider value is saved | slider brought to 40%, then save | the notes file contains opacity 0.6 |
+| New windows are born with that value | a window created after moving the slider | the new window has Opacity 0.6 |
+| The value survives a restart | settings reset and reread from the file | the value 0.6 is restored |
 
-## Novita' v1.16.1 (07/12/2026) - Annulla e Ripeti funzionano anche dopo aver cancellato del testo
+## New in v1.16.1 (07/12/2026) - Undo and Redo also work after deleting text
 
-### Il problema
+### The problem
 
-Selezionando una porzione di testo e cancellandola (tasto CANC, CTRL+X oppure
-"Elimina" dal menu del tasto destro), **CTRL+Z non la riportava indietro**: il
-testo eliminato restava perso.
+Selecting a portion of text and deleting it (DEL key, CTRL+X or
+"Elimina" from the right-click menu), **CTRL+Z did not bring it back**: the
+deleted text was lost.
 
-### La causa
+### The cause
 
-L'applicazione non aveva nessuna gestione propria dell'annullamento: si
-affidava solo alla memoria interna del controllo di testo (RichEdit). Quella
-memoria e' fragile e si azzera ogni volta che il contenuto viene riassegnato
-(caricamento di una nota, cambio di formattazione, ecc.): quando succedeva,
-CTRL+Z non trovava piu' nessuno stato da ripristinare.
+The application had no undo handling of its own: it
+relied only on the internal memory of the text control (RichEdit). That
+memory is fragile and is reset every time the content is reassigned
+(loading a note, changing formatting, etc.): when that happened,
+CTRL+Z could no longer find any state to restore.
 
-### La correzione
+### The fix
 
-Ora e' l'applicazione a tenere la memoria, con uno stack dedicato per ogni
-biglietto:
+Now the application keeps the memory, with a dedicated stack for each
+note:
 
-- ogni modifica al testo (scrittura, cancellazione, taglio, incollaggio,
-  formattazione) mette da parte lo **stato completo in RTF** del biglietto;
-- **CTRL+Z** torna allo stato precedente, **CTRL+Y** riesegue quello annullato;
-- i tasti vengono intercettati a livello della finestra del post-it, cosi'
-  funzionano anche con il focus sulla casella di testo;
-- per ogni biglietto si conservano le ultime **120 condizioni**; se dopo un
-  annullamento si scrive di nuovo, la coda dei passi annullati si azzera
-  (come in un editor normale).
+- every change to the text (typing, deletion, cut, paste,
+  formatting) stores the **complete RTF state** of the note;
+- **CTRL+Z** goes back to the previous state, **CTRL+Y** redoes the undone one;
+- the keys are intercepted at the post-it window level, so
+  they also work with the focus on the text box;
+- for each note the last **120 states** are kept; if after an
+  undo you type again, the queue of undone steps is reset
+  (as in a normal editor).
 
-La memoria e' indipendente per biglietto: annullare su un post-it non tocca
-gli altri.
+The memory is independent per note: undoing on one post-it does not touch
+the others.
 
-### Misure prese (copia di prova con cartella dati isolata in `%LOCALAPPDATA%\Temp`)
+### Measures taken (test copy with isolated data folder in `%LOCALAPPDATA%\Temp`)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| CTRL+Z riporta indietro una cancellazione | scritto del testo, una parola selezionata e cancellata, poi CTRL+Z | la parola torna al suo posto |
-| CTRL+Y riesegue cio' che si e' annullato | dopo CTRL+Z si preme CTRL+Y | la cancellazione viene rieseguita |
-| La memoria non si contamina fra i biglietti | due post-it aperti, annullamento su uno solo | l'altro resta invariato |
+| CTRL+Z brings back a deletion | text written, a word selected and deleted, then CTRL+Z | the word returns to its place |
+| CTRL+Y redoes what was undone | after CTRL+Z, CTRL+Y is pressed | the deletion is redone |
+| The memory does not get mixed up between notes | two post-its open, undo on only one | the other stays unchanged |
 
-## Novita' v1.6 (03/12/2026) - la voce "Informazioni" col numero di release
+## New in v1.6 (03/12/2026) - the "Informazioni" entry with the release number
 
-Nel menu della tray bar, subito sopra "Esci", compare **"Informazioni (versione
-1.6)"**: il numero di release si legge gia' dall'etichetta della voce, e il clic
-apre una finestra con:
+In the tray bar menu, right above "Esci", **"Informazioni (versione
+1.6)"** appears: the release number can be read from the entry label, and the click
+opens a window with:
 
-- titolo dell'app e **versione con la data** ("Versione 1.6 del 03/12/2026");
-- i numeri di quello che c'e' in questo momento: biglietti aperti, note
-  cancellate nello storico, copie di backup presenti nella cartella (massimo 3),
-  archivi giornalieri (massimo 14), registro di debug acceso o spento, numero di
-  desktop virtuali;
-- **cartella dei dati** e percorso del programma, in due campi in sola lettura
-  (doppio clic sul campo = tutto selezionato, cosi' si puo' copiare con CTRL+C);
-- pulsante **"Apri la cartella"**, che apre in Esplora Risorse la cartella dove
-  stanno `notes.xml`, le copie di backup, gli archivi e `debug.log`.
+- app title and **version with the date** ("Versione 1.6 del 03/12/2026");
+- the numbers of what is there at this moment: open notes, notes
+  deleted in the history, backup copies present in the folder (maximum 3),
+  daily archives (maximum 14), debug log on or off, number of
+  virtual desktops;
+- **data folder** and program path, in two read-only fields
+  (double click on the field = select all, so you can copy with CTRL+C);
+- **"Apri la cartella"** button, which opens in Explorer the folder where
+  `notes.xml`, the backup copies, the archives and `debug.log` are.
 
-La finestra non e' ridimensionabile e si chiude con "Chiudi" o con Esc.
+The window is not resizable and closes with "Chiudi" or with Esc.
 
-Il numero di release sta in **un unico punto** del sorgente, la costante
-`Program.Versione`, e viene usata nel titolo della voce del menu, nella punta
-dell'icona nella tray bar e nel registro: la prima riga che `debug.log` scrive
-all'avvio riporta versione e percorso dell'exe, cosi' dai log si capisce subito
-quale release stava girando su quel PC.
+The release number lives in **a single point** of the source, the constant
+`Program.Versione`, and is used in the title of the menu entry, in the icon
+tooltip in the tray bar and in the log: the first line that `debug.log` writes
+at startup reports the version and the path of the exe, so from the logs you can immediately
+tell which release was running on that PC.
 
-### Misure prese (copia di prova con cartella dati isolata in `%LOCALAPPDATA%\Temp`)
+### Measures taken (test copy with isolated data folder in `%LOCALAPPDATA%\Temp`)
 
-| Cosa si voleva verificare | Come | Risultato |
+| What we wanted to verify | How | Result |
 |---|---|---|
-| La voce c'e' ed e' al posto giusto | il test stampa le voci del menu della tray bar | `Nuovo post-it \| -- \| Proprieta \| Finestre magnetiche (aggancio ai bordi) \| -- \| Mostra i post-it su tutti i desktop \| Registro di debug \| -- \| Note cancellate (storico: 0) \| -- \| Informazioni (versione 1.6) \| Esci` |
-| Il numero di release si legge anche sull'icona | il test stampa il testo della punta dell'icona | `Post-it v1.6 - doppio clic per un nuovo biglietto` |
-| I conteggi della finestra sono veri | creati due biglietti, uno chiuso dopo aver scritto del testo | `biglietti aperti 1, cestino 1, backup 1, archivi 1` (la finestra mostra gli stessi numeri) |
-| Una nota vuota non deve ingannare i conteggi | chiusura di un biglietto rimasto vuoto | `cestino: nota vuota chiusa, non registrata` -> "note cancellate" resta 0 |
-| La versione finisce nel registro | prima riga di `debug.log` dopo l'avvio | `avvio Post-it versione 1.6  exe: ...\PostItNote-test24.exe` |
+| The entry is there and in the right place | the test prints the tray bar menu entries | `Nuovo post-it \| -- \| Proprieta \| Finestre magnetiche (aggancio ai bordi) \| -- \| Mostra i post-it su tutti i desktop \| Registro di debug \| -- \| Note cancellate (storico: 0) \| -- \| Informazioni (versione 1.6) \| Esci` |
+| The release number can also be read on the icon | the test prints the icon tooltip text | `Post-it v1.6 - doppio clic per un nuovo biglietto` |
+| The window counts are real | two notes created, one closed after writing text | `biglietti aperti 1, cestino 1, backup 1, archivi 1` (the window shows the same numbers) |
+| An empty note must not mislead the counts | closing a note that stayed empty | `cestino: nota vuota chiusa, non registrata` -> "note cancellate" stays 0 |
+| The version ends up in the log | first line of `debug.log` after startup | `avvio Post-it versione 1.6  exe: ...\PostItNote-test24.exe` |
 
-La finestra e' stata anche fotografata (menu della tray bar e finestra
-Informazioni): i campi dei percorsi sono leggibili per intero a 440 pixel di
-larghezza, il pulsante "Apri la cartella" non finisce fuori dalla finestra.
+The window was also photographed (tray bar menu and
+Info window): the path fields are fully readable at 440 pixels of
+width, the "Apri la cartella" button does not end up outside the window.
 
-## Novita' v1.5 (03/12/2026) - i comandi per copiare nel menu, e la barra verticale quando il testo non entra
+## New in v1.5 (03/12/2026) - the copy commands in the menu, and the vertical bar when the text does not fit
 
-### 1) Nel menu del testo sono arrivati "Taglia", "Copia", "Incolla", "Elimina", "Seleziona tutto"
+### 1) "Taglia", "Copia", "Incolla", "Elimina", "Seleziona tutto" arrived in the text menu
 
-Prima, per lavorare su una parte di testo, restavano solo le combinazioni da
-tastiera (CTRL+A, CTRL+C, CTRL+V, CTRL+X): con il tasto destro compariva soltanto
-il menu di formattazione. Adesso, selezionando del testo e premendo il tasto
-destro **sopra la selezione**, in cima al menu compaiono cinque voci, separate
-dalle altre da una riga:
+Before, to work on a portion of text, only the keyboard
+combinations remained (CTRL+A, CTRL+C, CTRL+V, CTRL+X): with the right button only
+the formatting menu appeared. Now, selecting text and pressing the right button
+**on the selection**, five entries appear at the top of the menu, separated
+from the others by a line:
 
-- **Taglia**: la selezione sparisce dal testo e finisce negli appunti;
-- **Copia**: la selezione finisce negli appunti e resta selezionata;
-- **Incolla**: mette il testo degli appunti dove c'e' il cursore (se c'era una
-  selezione la sostituisce, come fanno tutti i programmi); la voce e' **grigia**
-  quando negli appunti non c'e' testo da incollare;
-- **Elimina**: cancella la selezione senza toccare gli appunti (comodo per non
-  riempire gli appunti di quello che si vuole solo buttare via);
-- **Seleziona tutto**: seleziona tutto il testo del biglietto.
+- **Taglia**: the selection disappears from the text and ends up in the clipboard;
+- **Copia**: the selection ends up in the clipboard and stays selected;
+- **Incolla**: puts the clipboard text where the cursor is (if there was a
+  selection it replaces it, as all programs do); the entry is **grey**
+  when there is no text in the clipboard to paste;
+- **Elimina**: deletes the selection without touching the clipboard (handy for not
+  filling the clipboard with what you only want to throw away);
+- **Seleziona tutto**: selects all the text of the note.
 
-Il testo cambiato con questi comandi viene salvato come qualsiasi altra modifica.
+Text changed with these commands is saved like any other change.
 
-**Attenzione a dove capita il clic destro**: il menu del testo compare solo se il
-clic cade sopra la selezione; cliccando col tasto destro fuori dalla selezione
-(oppure senza nulla selezionato) compare il menu del biglietto, cioe'
+**Watch out where the right click lands**: the text menu appears only if the
+click lands on the selection; right-clicking outside the selection
+(or with nothing selected) shows the note menu, i.e.
 "Proprieta...", "Adatta altezza...", "Sempre in primo piano", "Chiudi post-it".
 
-Prove fatte con una copia di prova (biglietto di prova, dati in una cartella a
-parte, nulla dei biglietti veri toccato):
+Tests done with a test copy (test note, data in a
+separate folder, nothing of the real notes touched):
 
-| comando | risultato verificato |
+| command | verified result |
 |---|---|
-| Copia | negli appunti e' andato `Beta Gamma`, il testo e' rimasto uguale e la selezione (10 caratteri) e' rimasta attiva |
-| Taglia | testo diventato `Alpha  Delta`, negli appunti `Beta Gamma` |
-| Incolla | il testo e' tornato `Alpha Beta Gamma Delta` (il cursore era rimasto dove stava il taglio) |
-| Seleziona tutto | selezionati 22 caratteri su una prova di 22 |
-| Elimina | dopo "Seleziona tutto" il biglietto e' rimasto vuoto, e nel `notes.xml` di prova risulta davvero vuoto |
+| Copia | `Beta Gamma` went into the clipboard, the text stayed the same and the selection (10 characters) stayed active |
+| Taglia | text became `Alpha  Delta`, in the clipboard `Beta Gamma` |
+| Incolla | the text went back to `Alpha Beta Gamma Delta` (the cursor had stayed where the cut was) |
+| Seleziona tutto | 22 characters selected on a test of 22 |
+| Elimina | after "Seleziona tutto" the note stayed empty, and in the test `notes.xml` it really is empty |
 
-### 2) Se il testo non entra nella finestra, compare la barra di scorrimento verticale
+### 2) If the text does not fit in the window, the vertical scrollbar appears
 
-L'opzione "Adatta altezza automaticamente" (gia' presente) fa crescere la finestra
-insieme al testo e la porta gia' fino al bordo inferiore dello schermo; pero' oltre
-quel limite il testo in piu' non si vedeva e non c'era modo di leggerlo, e con
-l'opzione spenta il testo in eccesso era semplicemente fuori dalla vista.
+The "Adatta altezza automaticamente" option (already present) grows the window
+together with the text and already takes it up to the bottom edge of the screen; however beyond
+that limit the extra text was not visible and there was no way to read it, and with
+the option off the excess text was simply out of view.
 
-Adesso il riquadro di scrittura decide da solo:
+Now the writing box decides by itself:
 
-- opzione **accesa**: la finestra continua a crescere col testo finche' puo';
-  quando il testo e' piu' alto dello spazio disponibile sullo schermo (o la
-  finestra ha toccato il bordo) appare la **barra verticale**, che fa leggere
-  tutto il resto;
-- opzione **spenta**: la finestra resta della dimensione scelta (o di quella
-  impostata a mano) e la barra verticale compare da sola appena il testo non ci
-  sta, e si spegne da sola quando il testo torna a entrare.
+- option **on**: the window keeps growing with the text as long as it can;
+  when the text is taller than the space available on the screen (or the
+  window has reached the edge) the **vertical bar** appears, which lets you read
+  everything else;
+- option **off**: the window stays at the chosen size (or the one
+  set by hand) and the vertical bar appears by itself as soon as the text does not
+  fit, and turns off by itself when the text fits again.
 
-Le misure finiscono nel registro di debug (`debug.log`, voce "Registro di debug"
-del menu tray) con righe tipo
+The measurements end up in the debug log (`debug.log`, "Registro di debug"
+entry of the tray menu) with lines like
 
 ```
 nota#7 barra verticale accesa: servono=2214 boxH=1360 finestra=1392
 nota#7 barra verticale spenta: servono=21 boxH=20 finestra=52
 ```
 
-dove `servono` sono i pixel di altezza che il testo richiede, `boxH` l'altezza del
-riquadro di scrittura e `finestra` l'altezza del post-it.
+where `servono` are the pixels of height the text requires, `boxH` the height of the
+writing box and `finestra` the height of the post-it.
 
-Riscontri misurati nelle prove (schermo 3440x1440, post-it di larghezza 320):
+Measured results in the tests (screen 3440x1440, post-it of width 320):
 
-| situazione | cosa si e' visto |
+| situation | what was seen |
 |---|---|
-| 30 righe di testo, adattamento acceso | finestra cresciuta 52 -> 546 -> 1073 px, barra **spenta**: il testo stava tutto nella finestra |
-| 130 righe, adattamento acceso | finestra cresciuta fino a 1392 px (il bordo inferiore dello schermo) e barra **accesa** per il resto: servivano 2214 px, poi 2741 con il secondo incolla |
-| adattamento **spento**, finestra alta 53 px | finestra ferma a 53 px, barra **accesa** (servivano 208 px di testo) |
-| stesso biglietto, testo ridotto a una riga | barra **spenta** da sola (servivano 21 px) |
+| 30 lines of text, auto-fit on | window grown 52 -> 546 -> 1073 px, bar **off**: the text all fit in the window |
+| 130 lines, auto-fit on | window grown up to 1392 px (the bottom edge of the screen) and bar **on** for the rest: 2214 px were needed, then 2741 with the second paste |
+| auto-fit **off**, window 53 px high | window stuck at 53 px, bar **on** (208 px of text were needed) |
+| same note, text reduced to one line | bar **off** by itself (21 px were needed) |
 
-La barra porta via circa 17 px di larghezza al riquadro: l'altezza necessaria
-viene ricalcolata dopo la variazione, e nei log non si vedono oscillazioni
-(la barra non si accende e spegne di continuo).
+The bar takes about 17 px of width from the box: the required height
+is recalculated after the change, and in the logs no oscillations are seen
+(the bar does not turn on and off continuously).
 
-## Novita' v1.4 (01/12/2026) - registro di debug accendibile, e il colore si sceglie anche cliccando il riquadro
+## New in v1.4 (01/12/2026) - toggleable debug log, and the colour can also be chosen by clicking the square
 
-- Nel menu della tray bar c'e' la voce **"Registro di debug"**: la spunta
-  accende e spegne la diagnostica che l'app scrive in
-  `%APPDATA%\PostItNote\debug.log` (passando col mouse sulla voce si legge il
-  percorso del file). Lo spegnimento viene annotato nel file stesso, cosi' si
-  capisce perche' da quel punto in poi non compaiono piu' righe. La scelta e'
-  salvata nel file delle note (attributo `debuglog`) e viene ritrovata al
-  riavvio.
-- **Bug trovato e corretto**: le voci spuntate del menu venivano create prima
-  di leggere il file delle note, quindi dopo il riavvio mostravano la spunta
-  di default e non quella scelta (valeva per "Finestre magnetiche", "Mostra i
-  post-it su tutti i desktop" e per la nuova "Registro di debug"): il primo
-  clic faceva il contrario di quello che sembrava. Ora, prima di creare il
-  menu, le impostazioni globali vengono lette dal file (`Store.PeekSettings`).
-- Nelle Proprieta il **riquadro colorato** si puo' cliccare: fa lo stesso
-  lavoro del pallino, non serve piu' mirare il radio button.
-- Collaudi (copia di prova con dati isolati in `_tmp\v21\run2`, mutex ed
-  evento separati: nulla dell'app installata viene toccato):
-  - voce presente nel menu: `voce trovata, spuntata=True attiva=True`;
-    primo clic -> `impostazione=False` e la riga di prova `MARKER-NO...`
-    NON compare nel log; secondo clic -> `impostazione=True` e
-    `MARKER-SI...` compare;
-  - il file viene scritto con `debuglog="0"` e al riavvio successivo la voce
-    risulta `spuntata=False`: l'impostazione e' davvero ricordata;
-  - finestra Proprieta aperta in prova: `pallini=4 riquadri=4`; clic veri
-    (messaggi del mouse, non chiamate dirette) sul riquadro n.3 ->
-    `scelta=Celeste`, n.4 -> `Viola`, n.1 -> `Giallo`, quindi il pallino
-    precedente si deseleziona da solo.
-- Da verificare a occhio: il puntatore "a manina" sopra il riquadro colorato
-  (nel codice c'e', ma non e' stato misurato) e il fatto che, a registro
-  spento, `debug.log` smetta di crescere anche nell'uso normale.
+- In the tray bar menu there is the **"Registro di debug"** entry: the check
+  turns the diagnostics the app writes in
+  `%APPDATA%\PostItNote\debug.log` on and off (hovering the mouse over the entry you can read the
+  path of the file). Turning it off is noted in the file itself, so you
+  understand why from that point on no more lines appear. The choice is
+  saved in the notes file (`debuglog` attribute) and is found again at
+  restart.
+- **Bug found and fixed**: the checked menu entries were created before
+  reading the notes file, so after the restart they showed the default check
+  and not the chosen one (this applied to "Finestre magnetiche", "Mostra i
+  post-it su tutti i desktop" and the new "Registro di debug"): the first
+  click did the opposite of what it seemed. Now, before creating the
+  menu, the global settings are read from the file (`Store.PeekSettings`).
+- In Properties the **coloured square** can be clicked: it does the same
+  job as the dot, you no longer need to aim at the radio button.
+- Acceptance tests (test copy with isolated data in `_tmp\v21\run2`, separate mutex and
+  event: nothing of the installed app is touched):
+  - entry present in the menu: `voce trovata, spuntata=True attiva=True`;
+    first click -> `impostazione=False` and the test line `MARKER-NO...`
+    does NOT appear in the log; second click -> `impostazione=True` and
+    `MARKER-SI...` appears;
+  - the file is written with `debuglog="0"` and at the next restart the entry
+    is `spuntata=False`: the setting is really remembered;
+  - Properties window opened in test: `pallini=4 riquadri=4`; real
+    clicks (mouse messages, not direct calls) on square no.3 ->
+    `scelta=Celeste`, no.4 -> `Viola`, no.1 -> `Giallo`, so the previous
+    dot deselects itself.
+- To verify by eye: the "hand" pointer
+  over the coloured square (it is in the code, but it was not measured) and the fact that, with the log
+  off, `debug.log` stops growing even in normal use.
 
-## Novita' v1.3 (01/12/2026) - il biglietto nuovo sta davanti a tutto, e su ogni desktop
+## New in v1.3 (01/12/2026) - the new note comes to the front of everything, and on every desktop
 
-- **Il post-it nuovo si vede subito**: oltre a comparire al centro dello schermo
-  viene portato sopra tutte le altre finestre aperte. Si alza nella fascia
-  "sempre in primo piano" (`HWND_TOPMOST`) e un attimo dopo si rimette nella
-  fascia normale (`HWND_NOTOPMOST`): resta davanti a tutto quello che c'era, ma
-  non resta inchiodato in primo piano e si puo' ancora coprire con un'altra
-  finestra. La voce "Sempre in primo piano" del menu del singolo biglietto non
-  viene toccata e non viene accesa.
-- **I post-it non compaiono piu' nella barra delle applicazioni, nell'elenco di
-  ALT+TAB e neanche nella schermata dei desktop virtuali (WIN+TAB)**: le loro
-  finestre nascono marcate come "finestra strumento" (`WS_EX_TOOLWINDOW`, messo in
-  `CreateParams`) e il marchio viene rifatto ogni volta che Windows ricrea la
-  finestra. Prima del marchio ogni biglietto finiva in barra come finestra a se',
-  e per questo sembrava comparire due volte (l'icona dell'app con le finestre
-  accanto). Misura: prima la barra delle applicazioni conteneva
-  "PostItNote - 5 finestre in esecuzione"; dopo, la copia di prova con 6 biglietti
-  aperti non compare nella barra e le sue finestre risultano `TOOLWINDOW=True`,
-  visibili e sempre agganciate a Progman (`owner = 65872`).
-- Correzione collegata: l'aggancio al desktop va rifatto **dopo** che la finestra
-  e' stata mostrata (evento `Shown`), perche' quando mostra un modulo Windows gli
-  rimette dietro il proprio "proprietario" nascosto (la finestra di parcheggio che
-  serve a `ShowInTaskbar = false`). Senza questo rifacimento i biglietti
-  ripristinati all'avvio risultavano agganciati solo nel log, non davvero.
-- **Nuova voce del menu tray "Mostra i post-it su tutti i desktop"** (globale,
-  attiva gia' all'inizio): ogni post-it viene agganciato alla finestra del
-  desktop, Progman, e cosi' compare su ognuno dei desktop virtuali invece di
-  restare sul desktop dove era stato aperto. Disattivandola i biglietti si
-  staccano e tornano finestre normali. L'impostazione si salva in `notes.xml`
-  come attributo `alldesktops` (se manca si intende attiva) e vale anche per i
-  biglietti ripristinati all'avvio e per le finestre che Windows ricrea da sole.
-- **La voce e' grigia quando di desktop virtuali non ce n'e' piu' d'uno**: il
-  numero si legge dal registro di Windows, chiave
+- **The new post-it is seen immediately**: besides appearing in the center of the screen
+  it is brought above all other open windows. It is raised into the
+  "always on top" band (`HWND_TOPMOST`) and a moment later it is put back into the
+  normal band (`HWND_NOTOPMOST`): it stays in front of everything that was there, but
+  it does not stay pinned on top and it can still be covered with another
+  window. The "Sempre in primo piano" entry of the single note menu is
+  not touched and is not turned on.
+- **The post-its no longer appear in the taskbar, in the ALT+TAB list and not even in the virtual desktops screen (WIN+TAB)**: their
+  windows are born marked as "tool window" (`WS_EX_TOOLWINDOW`, set in
+  `CreateParams`) and the mark is redone every time Windows recreates the
+  window. Before the mark each note ended up in the taskbar as a window of its own,
+  and for this reason it seemed to appear twice (the app icon with the windows
+  next to it). Measure: before the taskbar contained
+  "PostItNote - 5 finestre in esecuzione"; after, the test copy with 6 notes
+  open does not appear in the taskbar and its windows are `TOOLWINDOW=True`,
+  visible and always attached to Progman (`owner = 65872`).
+- Related fix: the attachment to the desktop must be redone **after** the window
+  has been shown (`Shown` event), because when Windows shows a form it
+  puts its own hidden "owner" back behind it (the parking window
+  that serves `ShowInTaskbar = false`). Without this redo the notes
+  restored at startup turned out to be attached only in the log, not really.
+- **New tray menu entry "Mostra i post-it su tutti i desktop"** (global,
+  already active at the start): each post-it is attached to the
+  desktop window, Progman, and so it appears on each of the virtual desktops instead of
+  staying on the desktop where it was opened. Turning it off detaches the notes and
+  they become normal windows again. The setting is saved in `notes.xml`
+  as the `alldesktops` attribute (if missing it means active) and also applies to the
+  notes restored at startup and to the windows that Windows recreates by itself.
+- **The entry is grey when there is not more than one virtual desktop**: the
+  number is read from the Windows registry, key
   `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops`,
-  valore `VirtualDesktopIDs` (un GUID da 16 byte per ogni desktop attivo); viene
-  riletto ogni volta che il menu si apre, al massimo una volta ogni 2 secondi.
-  Da grigia spiega anche col suggerimento "su questo PC c'e' un solo desktop:
-  l'opzione non serve"; da attiva dice su quanti desktop compariranno i
-  biglietti.
-- Perche' il trucco di Progman e non le funzioni di Windows: le interfacce COM
-  dei desktop virtuali (`IVirtualDesktopManager`, CLSID
-  `{A5CD9280-2E76-483A-9F12-2F1586331F03}`, e `ImmersiveShell`, CLSID
-  `{2D4DE5B8-79D2-4BC4-8184-18B9B98A1EC2}`) su questa build (Windows 11 26H2,
-  10.0.26300) risultano **non registrate**: `CoCreateInstance` restituisce
-  `REGDB_E_CLASSNOTREG` (0x80040154) anche provando fuori dalla sandbox. Non e'
-  quindi possibile spostare una nota da un desktop all'altro, mentre agganciarla
-  al desktop la fa comparire su tutti.
-- Nuovo interruttore di prova `PostItNote.exe --desktest`: scrive nel log quanti
-  desktop virtuali ci sono, se Progman e' stato trovato, se un biglietto si
-  aggancia e si stacca davvero e come cambia l'ordine di sovrapposizione.
-- Da verificare a occhio (da qui non e' misurabile): che un biglietto agganciato
-  segua davvero l'utente quando cambia desktop con WIN+CTRL+D o WIN+TAB, perche'
-  dipende da come il desktop virtuale tratta le finestre agganciate a Progman.
-- Da sapere: con l'opzione attiva i biglietti diventano "figli" della finestra del
-  desktop. Se si riavvia Explorer (Task manager → Riavvia Explorer) le loro
-  finestre si chiudono insieme a Progman e finiscono nello storico "Note
-  cancellate", da cui si possono riaprire come le altre. Con WIN+D invece si
-  nascondono e ricompaiono insieme al desktop, esattamente come tutte le altre
-  finestre.
-- Da verificare a occhio: che il marchio "finestra strumento" non tolga niente
-  all'uso normale (clic per scrivere, trascinamento, ridimensionamento) e che un
-  biglietto agganciato e marcato come strumento compaia comunque su ogni desktop.
+  value `VirtualDesktopIDs` (a 16-byte GUID for each active desktop); it is
+  reread every time the menu opens, at most once every 2 seconds.
+  From grey it also explains with the hint "on this PC there is only one desktop:
+  the option is not needed"; from active it says on how many desktops the notes will appear.
+- Why the Progman trick and not the Windows functions: the COM
+  interfaces of the virtual desktops (`IVirtualDesktopManager`, CLSID
+  `{A5CD9280-2E76-483A-9F12-2F1586331F03}`, and `ImmersiveShell`, CLSID
+  `{2D4DE5B8-79D2-4BC4-8184-18B9B98A1EC2}`) on this build (Windows 11 26H2,
+  10.0.26300) turn out to be **not registered**: `CoCreateInstance` returns
+  `REGDB_E_CLASSNOTREG` (0x80040154) even when tried outside the sandbox. It is
+  therefore not possible to move a note from one desktop to another, while attaching it
+  to the desktop makes it appear on all of them.
+- New test switch `PostItNote.exe --desktest`: it writes in the log how many
+  virtual desktops there are, whether Progman was found, whether a note
+  really attaches and detaches and how the z-order changes.
+- To verify by eye (not measurable from here): that an attached note
+  really follows the user when changing desktop with WIN+CTRL+D or WIN+TAB, because
+  it depends on how the virtual desktop treats windows attached to Progman.
+- Good to know: with the option active the notes become "children" of the
+  desktop window. If you restart Explorer (Task manager → Restart Explorer) their
+  windows close together with Progman and end up in the "Note
+  cancellate" history, from which they can be reopened like the others. With WIN+D instead they
+  hide and reappear together with the desktop, exactly like all the other
+  windows.
+- To verify by eye: that the "tool window" mark does not take anything
+  away from normal use (click to write, dragging, resizing) and that an
+  attached note marked as a tool still appears on every desktop.
 
-Collaudi (copia di prova in `_tmp\v18`, mutex ed evento rinominati `*_TEST`,
-cartella dati isolata con `POSTIT_DATA` e numero di desktop virtuali forzato con
-`POSTIT_FAKEDESKTOPS`: le note vere di `%APPDATA%\PostItNote` non sono state
-toccate):
+Acceptance tests (test copy in `_tmp\v18`, mutex and event renamed `*_TEST`,
+isolated data folder with `POSTIT_DATA` and number of virtual desktops forced with
+`POSTIT_FAKEDESKTOPS`: the real notes of `%APPDATA%\PostItNote` were not
+touched):
 
-- `--desktest`, un solo desktop reale: `desktop virtuali nel registro = 1`,
-  poi `attacco a Progman riuscito = True  proprietario adesso = 65872` e
+- `--desktest`, only one real desktop: `desktop virtuali nel registro = 1`,
+  then `attacco a Progman riuscito = True  proprietario adesso = 65872` and
   `attacco tolto, riuscito = True  proprietario adesso = 0`.
-- `--traymenu` (il menu della tray bar viene aperto davvero e le sue voci sono
-  scritte nel log): con `POSTIT_FAKEDESKTOPS=1` la voce esce
-  `traymenu: [GRIGIA][spuntata] Mostra i post-it su tutti i desktop`; con `=4`
-  esce `[attiva][spuntata]` e i biglietti aperti risultano agganciati
+- `--traymenu` (the tray bar menu is really opened and its entries are
+  written in the log): with `POSTIT_FAKEDESKTOPS=1` the entry comes out
+  `traymenu: [GRIGIA][spuntata] Mostra i post-it su tutti i desktop`; with `=4`
+  it comes out `[attiva][spuntata]` and the open notes are found attached
   (`attaccata a Progman (65872) verificato=True`).
-- `--deskoff` con 4 desktop: la voce viene cliccata due volte. Dopo il primo
-  clic `spuntata=False proprietario = 0` (biglietti staccati, `staccata a
-  Progman (0) verificato=True`), dopo il secondo `spuntata=True proprietario =
-  65872` (riagganciati). Nel file compare `alldesktops="1"`.
-- `probe-zorder2.exe` (sonda separata): la finestra di prova, prima di essere
-  alzata, ha 5 finestre visibili sopra di sé, di cui una reale (il terminale,
-  classe `CASCADIA_HOSTING_WINDOW_CLASS`); dopo l'alzata ne ha 4, e sono tutte
-  finestre di servizio di Explorer gia' marcate topmost (`Shell_TrayWnd`,
-  `ThumbnailDeviceHelperWnd` x2, `XamlExplorerHostIslandWindow_WASDK`). Con la
-  finestra agganciata a Progman l'ordine non cambia (4 sopra prima e dopo
-  l'alzata), quindi l'aggancio non peggiora la sovrapposizione; una prova simile
-  aveva gia' confermato che editing, focus e trascinamento restano normali.
-- Nota vera creata dalla copia di prova con 4 desktop finti:
+- `--deskoff` with 4 desktops: the entry is clicked twice. After the first
+  click `spuntata=False proprietario = 0` (notes detached, `staccata a
+  Progman (0) verificato=True`), after the second `spuntata=True proprietario =
+  65872` (reattached). In the file `alldesktops="1"` appears.
+- `probe-zorder2.exe` (separate probe): the test window, before being
+  raised, has 5 visible windows above it, one of which is real (the terminal,
+  class `CASCADIA_HOSTING_WINDOW_CLASS`); after the raise it has 4, and they are all
+  Explorer service windows already marked topmost (`Shell_TrayWnd`,
+  `ThumbnailDeviceHelperWnd` x2, `XamlExplorerHostIslandWindow_WASDK`). With the
+  window attached to Progman the order does not change (4 above before and after
+  the raise), so the attachment does not worsen the z-order; a similar test
+  had already confirmed that editing, focus and dragging stay normal.
+- Real note created by the test copy with 4 fake desktops:
   `nota#2 su tutti i desktop: voluto=True verificato=True (desktop virtuali: 4)`
-  e `nota#2 aperta davanti a tutto: finestre visibili sopra di essa 5 -> 4`.
-- Sorgente `Program.cs` 3261 righe compilato senza errori ne' warning; exe da
-  456.704 byte.
+  and `nota#2 aperta davanti a tutto: finestre visibili sopra di essa 5 -> 4`.
+- Source `Program.cs` 3261 lines compiled without errors nor warnings; exe of
+  456,704 bytes.
 
-## Novita' v1.2 (01/12/2026) - "Note cancellate", e il conteggio ora dice la verita'
+## New in v1.2 (01/12/2026) - "Note cancellate", and the count now tells the truth
 
-- La voce del menu della tray bar si chiama **"Note cancellate (storico: N)"**
-  (prima "Biglietti chiusi"); la finestra si chiama
-  **"Note cancellate - storico (N)"** e porta lo stesso numero della voce del menu.
-- **Corretto il conteggio che restava vecchio**: il numero fra parentesi veniva
-  calcolato una volta sola all'avvio dell'app, quindi dopo avere chiuso (o
-  riaperto) un biglietto restava fermo e non coincideva con l'elenco mostrato
-  dalla finestra. Ora l'etichetta si ricalcola a ogni cancellazione, recupero,
-  eliminazione singola o purge (evento `TrashChanged`) e di nuovo nell'attimo in
-  cui il menu viene aperto (`menu.Opening`).
-- Anche la finestra dello storico si aggiorna da sola se nel frattempo viene
-  chiuso un biglietto: elenco, titolo e contatore restano allineati.
-- Le note oltre i 60 giorni escono dallo storico **anche quando lo si legge**, non
-  solo quando se ne cancella una nuova: il numero che si legge nel menu e' sempre
-  quello che si vedra' nell'elenco.
-- Nella finestra la colonna "Chiuso il" diventa "Cancellata il" e il pulsante
-  "Riapri il biglietto" diventa "Riapri la nota"; coerenti anche messaggi,
-  conferme e righe di log (`cestino: nota cancellata registrata ...`).
+- The tray bar menu entry is called **"Note cancellate (storico: N)"**
+  (before "Biglietti chiusi"); the window is called
+  **"Note cancellate - storico (N)"** and carries the same number as the menu entry.
+- **Fixed the count that stayed stale**: the number in parentheses was
+  calculated only once at app startup, so after closing (or
+  reopening) a note it stayed fixed and did not match the list shown
+  by the window. Now the label is recalculated at every deletion, recovery,
+  single deletion or purge (`TrashChanged` event) and again at the moment in
+  which the menu is opened (`menu.Opening`).
+- The history window also updates itself if in the meantime a note is
+  closed: list, title and counter stay aligned.
+- Notes older than 60 days leave the history **also when it is read**, not
+  only when a new one is deleted: the number you read in the menu is always
+  the one you will see in the list.
+- In the window the column "Chiuso il" becomes "Cancellata il" and the button
+  "Riapri il biglietto" becomes "Riapri la nota"; messages,
+  confirmations and log lines are consistent too (`cestino: nota cancellata registrata ...`).
 
-Collaudi (copia di prova con mutex, evento di uscita e cartella dati separati via
-`POSTIT_DATA`, in `_tmp\v16test`: le note vere non sono state toccate):
+Acceptance tests (test copy with separate mutex, exit event and data folder via
+`POSTIT_DATA`, in `_tmp\v16test`: the real notes were not touched):
 
-- `--counttest`, storico partito dalle 2 note reali: 3 e 4 dopo due
-  cancellazioni; una nota vuota non registrata (resta 4); recupero -> 3;
-  eliminazione singola -> 2; purge totale -> 0. A ogni passo l'etichetta del menu
-  riporta lo stesso numero (`Note cancellate (storico: 3)`, `(storico: 4)`,
-  `(storico: 2)`, `(storico: 0)`): menu ed elenco non possono divergere.
-- `--wincounttest` (copia di prova in `_tmp\v17`, stesso sorgente installato): la
-  finestra dello storico viene aperta e letta davvero (titolo e righe reali
-  dell'elenco). Partendo dalle 2 note cancellate vere, a ogni passo i tre numeri
-  coincidono: menu `Note cancellate (storico: n)` = titolo
-  `Note cancellate - storico (n)` = righe dell'elenco, per n = 2, 3, 4, 4 (nota
-  vuota scartata), 3, 2, 0.
-- Due note con `closed="20260901-101010"` (oltre 60 giorni): allo start
-  `cestino: note chiuse da oltre 60 giorni, eliminate = 2` e conteggio 0.
-- Sorgente `Program.cs` 3035 righe compilato senza errori ne' warning con
-  `csc /warnaserror+`; exe da 450.560 byte (.NET Framework 4) in cui la stringa
-  "Biglietti chiusi" non compare piu' nessuna volta.
+- `--counttest`, history started from the 2 real notes: 3 and 4 after two
+  deletions; an empty note not recorded (stays 4); recovery -> 3;
+  single deletion -> 2; total purge -> 0. At each step the menu label
+  reports the same number (`Note cancellate (storico: 3)`, `(storico: 4)`,
+  `(storico: 2)`, `(storico: 0)`): menu and list cannot diverge.
+- `--wincounttest` (test copy in `_tmp\v17`, same installed source): the
+  history window is really opened and read (real title and
+  real list rows). Starting from the 2 real deleted notes, at each step the three numbers
+  match: menu `Note cancellate (storico: n)` = title
+  `Note cancellate - storico (n)` = list rows, for n = 2, 3, 4, 4 (empty
+  note discarded), 3, 2, 0.
+- Two notes with `closed="20260901-101010"` (over 60 days): at start
+  `cestino: note chiuse da oltre 60 giorni, eliminate = 2` and count 0.
+- Source `Program.cs` 3035 lines compiled without errors nor warnings with
+  `csc /warnaserror+`; exe of 450,560 bytes (.NET Framework 4) in which the string
+  "Biglietti chiusi" no longer appears even once.
 
-## Novita' v1.1 (30/11/2026) - indietro di giorni, e quello che chiudi non e' perso
+## New in v1.1 (30/11/2026) - back by days, and what you close is not lost
 
-Le tre copie di backup coprivano solo gli ultimi quattro minuti: un errore
-scoperto la sera dopo non era recuperabile. E un biglietto chiuso con la X
-spariva dal file senza lasciare traccia.
+The three backup copies only covered the last four minutes: an error
+discovered the evening after was not recoverable. And a note closed with the X
+disappeared from the file without leaving a trace.
 
-- **Archivio giornaliero** `notes_giorno-AAAAMMGG.xml`: alla prima scrittura del
-  giorno viene copiata la `notes.xml` di quel momento ( cosi' si vede com'erano le
-  note quella mattina), una copia per giorno, le ultime **14** conservate
-  (`DayArchiveKeep`); le piu' vecchie si eliminano da sole e nel log compare
+- **Daily archive** `notes_giorno-AAAAMMGG.xml`: at the first write of the
+  day the `notes.xml` of that moment is copied (so you can see how the
+  notes were that morning), one copy per day, the last **14** kept
+  (`DayArchiveKeep`); the oldest delete themselves and in the log appears
   `archivio: notes_giorno-20261130.xml = la copia di oggi`.
-- **Ultima spiaggia in avvio**: se `notes.xml` e le tre copie di backup non si
-  leggono, l'app prova le copie dell'archivio giornaliero dalla piu' recente alla
-  piu' vecchia e riparte dalla prima integra, spiegando da quale ha preso i
-  biglietti.
-- **Storico dei biglietti chiusi** `notes_cestino.xml`: la finestra che si chiude
-  per volonta' dell'utente (X o "Chiudi post-it") registra il contenuto con la
-  data di chiusura; quando l'app esce o il PC si spegne i biglietti RESTANO nel
-  file, quindi non finiscono per errore nello storico. Si registrano solo
-  biglietti non vuoti; ritenzione 300 biglietti / 60 giorni.
-- **Finestra "Biglietti chiusi - storico"** (menu tray, con il conteggio nel
-  nome): elenco dal piu' recente al piu' vecchio, "Riapri il biglietto" (torna
-  sullo schermo con colore, posizione, formato e link di quando fu chiuso),
-  "Togli dallo storico" (uno alla volta, con conferma) e "Elimina TUTTO lo
-  storico" (il purge completo, con conferma: i biglietti aperti sullo schermo
-  non vengono toccati).
-- Lo storico usa lo stesso formato XML dei biglietti aperti e viene scritto con
-  la stessa scrittura atomica di `notes.xml`; se `notes_cestino.xml` fosse
-  danneggiato viene messo da parte con il nome `.corrotto-...` e lo storico
-  riparte vuoto, senza trascinarsi dietro il file marcio.
+- **Last resort at startup**: if `notes.xml` and the three backup copies cannot be
+  read, the app tries the daily archive copies from the most recent to the
+  oldest and restarts from the first intact one, explaining which one it took the
+  notes from.
+- **History of closed notes** `notes_cestino.xml`: the window that is closed
+  at the user's will (X or "Chiudi post-it") records the content with the
+  closing date; when the app exits or the PC shuts down the notes STAY in the
+  file, so they do not end up by mistake in the history. Only
+  non-empty notes are recorded; retention 300 notes / 60 days.
+- **"Biglietti chiusi - storico" window** (tray menu, with the count in the
+  name): list from the most recent to the oldest, "Riapri il biglietto" (comes
+  back on screen with the colour, position, format and links of when it was closed),
+  "Togli dallo storico" (one at a time, with confirmation) and "Elimina TUTTO lo
+  storico" (the full purge, with confirmation: the notes open on screen
+  are not touched).
+- The history uses the same XML format as the open notes and is written with
+  the same atomic writing as `notes.xml`; if `notes_cestino.xml` were
+  damaged it is set aside with the name `.corrotto-...` and the history
+  restarts empty, without dragging the rotten file along.
 
-Collaudi (build di prova con mutex, evento di uscita e cartella dati separati
-via `POSTIT_DATA`, in `_tmp\v11test` e `_tmp\v12test`: le note vere non sono
-state toccate):
+Acceptance tests (test build with separate mutex, exit event and data folder
+via `POSTIT_DATA`, in `_tmp\v11test` and `_tmp\v12test`: the real notes were not
+touched):
 
-- `--selftest`: 3 chiusure di cui una vuota -> 2 registrati (il vuoto scartato);
-  ripristino -> 1 restante; eliminazione singola -> 0; **purge totale -> 0 e file
-  `notes_cestino.xml` eliminato**; 305 chiusure di fila -> 300 nello storico
-  (poda in atto); due biglietti lasciati nello storico vengono riletti dal file
-  al secondo avvio (`cestino: biglietti nello storico = 2`).
-- `--closeone` (biglietto creato, testo scritto e finestra chiusa come farebbe
-  l'utente): `notes.xml` scende a 0 biglietti e `notes_cestino.xml` contiene
-  `[biglietto da cestinare]`, testo decodificato corretto; alla prima scrittura
-  compare `notes_giorno-20261130.xml`; tre esecuzioni di fila portano lo storico
-  a 1, 2, 3 voci (lo storico si accumula fra un avvio e l'altro).
-- `--trashdlg`: la finestra dello storico si apre e il processo resta vivo senza
-  eccezioni nel log; l'elenco caricato dal file (`cestino: biglietti nello
+- `--selftest`: 3 closings of which one empty -> 2 recorded (the empty one discarded);
+  restore -> 1 remaining; single deletion -> 0; **total purge -> 0 and file
+  `notes_cestino.xml` deleted**; 305 closings in a row -> 300 in the history
+  (pruning in act); two notes left in the history are reread from the file
+  at the second startup (`cestino: biglietti nello storico = 2`).
+- `--closeone` (note created, text written and window closed as the user would
+  do): `notes.xml` drops to 0 notes and `notes_cestino.xml` contains
+  `[biglietto da cestinare]`, correctly decoded text; at the first write
+  `notes_giorno-20261130.xml` appears; three runs in a row bring the history
+  to 1, 2, 3 entries (the history accumulates from one startup to the other).
+- `--trashdlg`: the history window opens and the process stays alive without
+  exceptions in the log; the list loaded from the file (`cestino: biglietti nello
   storico = 3`).
-- L'exe definitivo (449.536 byte, .NET Framework 4) contiene entrambe le
-  funzionalita'; sorgente `Program.cs` 2986 righe, compilato senza errori ne'
-  warning con il `csc.exe` di Windows.
+- The final exe (449,536 bytes, .NET Framework 4) contains both
+  features; source `Program.cs` 2986 lines, compiled without errors nor
+  warnings with the Windows `csc.exe`.
 
-Vedi anche: `## Novita' v1.0` qui sotto per la scrittura atomica, che e' cio' che
-impedisce al nuovo archivio di riempirsi di file marci.
+See also: `## New in v1.0` below for the atomic writing, which is what
+prevents the new archive from filling up with rotten files.
 
-## Novita' v1.0 (29/11/2026) - le note non si perdono piu'
+## New in v1.0 (29/11/2026) - the notes are no longer lost
 
-Il 29/11 il PC e' andato in crash mentre l'app stava salvando. Al riavvio
-`notes.xml` aveva la lunghezza giusta (4013 byte) ma il contenuto era **tutto
-byte zero** (per questo nel log compariva "Il carattere '.', con valore
-esadecimale 0x00, non e' valido. Riga 1, posizione 1"), e anche le tre copie di
-backup contenevano lo stesso file marcio: la rotazione l'aveva copiato dentro
-nel giro di sei minuti. Non riuscendo a leggere nulla, l'app si era avviata
-senza biglietti e dopo pochi secondi aveva riscritto `notes.xml` vuoto.
+On 29/11 the PC crashed while the app was saving. At restart
+`notes.xml` had the right length (4013 bytes) but the content was **all
+zero bytes** (this is why in the log appeared "Il carattere '.', con valore
+esadecimale 0x00, non e' valido. Riga 1, posizione 1"), and also the three backup
+copies contained the same rotten file: the rotation had copied it inside
+within six minutes. Not being able to read anything, the app had started
+without notes and after a few seconds had rewritten `notes.xml` empty.
 
-- **Scrittura atomica**: si scrive `notes.xml.tmp`, si forza il contenuto sul
-  disco e solo allora il file nuovo sostituisce il vecchio in un colpo solo. Un
-  crash a meta' scrittura lascia il file precedente integro, invece di un file
-  a meta' (o pieno di zeri), e non restano `.tmp` in mezzo.
-- **Niente copie marce nella pila**: prima di copiare, `notes.xml` viene
-  controllato (`IsSaneXml`: nessun byte zero e XML parsabile). Se non e' integro
-  il giro di backup viene saltato (nel log `backup: saltato, notes.xml non
-  integra`), cosi' un file danneggiato non contamina piu' le tre copie.
-- **Ripartenza dalle copie**: all'avvio, se `notes.xml` non e' leggibile l'app
-  prova `notes_1_bck.xml`, poi `notes_2_bck.xml`, poi `notes_3_bck.xml` e
-  riparte dalla prima integra; il file marcio viene messo da parte con il nome
-  `notes.xml.corrotto-AAAAMMGG-HHMMSS` invece di essere sovrascritto.
-- **Non si scrive un archivio vuoto**: se il file non si poteva leggere e in
-  memoria non c'e' nessun biglietto, i salvataggi periodici sono bloccati (nel
-  log `SaveAll: bloccato (file non letto e nessun biglietto aperto)`). In quel
-  caso `notes.xml` resta dov'e' e si puo' ancora provare a recuperarlo a mano.
-- **Avviso a video**: in tutti questi casi compare una finestra che dice cosa e'
-  successo, da quale copia sono state prese le note e dove sta il file messo da
-  parte. Se non e' successo niente, la finestra non compare.
+- **Atomic writing**: `notes.xml.tmp` is written, the content is forced to
+  disk and only then the new file replaces the old one in one go. A
+  crash halfway through writing leaves the previous file intact, instead of a
+  half file (or full of zeros), and no `.tmp` files are left behind.
+- **No rotten copies in the stack**: before copying, `notes.xml` is
+  checked (`IsSaneXml`: no zero bytes and parseable XML). If it is not intact
+  the backup round is skipped (in the log `backup: saltato, notes.xml non
+  integra`), so a damaged file no longer contaminates the three copies.
+- **Restart from the copies**: at startup, if `notes.xml` cannot be read the app
+  tries `notes_1_bck.xml`, then `notes_2_bck.xml`, then `notes_3_bck.xml` and
+  restarts from the first intact one; the rotten file is set aside with the name
+  `notes.xml.corrotto-AAAAMMGG-HHMMSS` instead of being overwritten.
+- **An empty archive is not written**: if the file could not be read and in
+  memory there is no note, the periodic saves are blocked (in the
+  log `SaveAll: bloccato (file non letto e nessun biglietto aperto)`). In that
+  case `notes.xml` stays where it is and you can still try to recover it by hand.
+- **On-screen warning**: in all these cases a window appears that says what
+  happened, from which copy the notes were taken and where the set-aside file is. If nothing
+  happened, the window does not appear.
 
-Collaudi (exe di prova con mutex e cartella dati separati, in `_tmp\v10test`,
-quindi senza toccare le note vere):
+Acceptance tests (test exe with separate mutex and data folder, in `_tmp\v10test`,
+so without touching the real notes):
 
-- 12 avvii con il processo ammazzato di forza (`Stop-Process -Force`) a
-  intervalli casuali fra 0,2 e 1,6 secondi, quasi sempre quindi durante la
-  scrittura: `notes.xml` sempre parsabile, nessun `.tmp` orfano, nessun
-  biglietto perso oltre l'ultimo salvataggio (conta cresciuta 1, 2, ... 10).
-- `notes.xml` riempito di zeri, copie integre: recuperata 1 nota da
-  `notes_1_bck.xml`, file marcio messo da parte in `notes.xml.corrotto-...`,
-  avviso a video, primo giro di backup saltato perche' il file non era integro.
-- `notes.xml` + tre copie tutte piene di zeri: quarantena, `notes.xml` **non**
-  riscritto per 136 secondi (16 tentativi di salvataggio bloccati), copie
-  rimaste identiche (stesso SHA1), `backup: saltato, notes.xml non integra`.
-- Dopo un recupero l'app torna a lavorare normalmente: biglietto nuovo salvato,
-  `notes.xml` e `notes_1_bck.xml` rinnovati subito (2 note, 579 byte).
+- 12 startups with the process forcibly killed (`Stop-Process -Force`) at
+  random intervals between 0.2 and 1.6 seconds, almost always therefore during
+  the writing: `notes.xml` always parseable, no orphan `.tmp`, no
+  note lost beyond the last save (count grown 1, 2, ... 10).
+- `notes.xml` filled with zeros, copies intact: 1 note recovered from
+  `notes_1_bck.xml`, rotten file set aside in `notes.xml.corrotto-...`,
+  on-screen warning, first backup round skipped because the file was not intact.
+- `notes.xml` + three copies all full of zeros: quarantine, `notes.xml` **not**
+  rewritten for 136 seconds (16 save attempts blocked), copies
+  left identical (same SHA1), `backup: saltato, notes.xml non integra`.
+- After a recovery the app goes back to working normally: new note saved,
+  `notes.xml` and `notes_1_bck.xml` renewed immediately (2 notes, 579 bytes).
 
-## Novita' v0.9
-- **Il post-it nuovo nasce al centro dello schermo**: prima compariva in alto
-  (centrato in orizzontale ma a 40 px dal bordo superiore). Ora il centro della
-  finestra coincide col centro dell'area di lavoro (taskbar esclusa); con piu'
-  monitor si usa lo schermo dove c'e' il puntatore. Dettaglio non ovvio: un
-  biglietto nuovo si "stringe" subito alla prima riga di scrittura perche'
-  l'adattamento automatico e' attivo, quindi viene prima adattato e POI
-  ricentrato, altrimenti resterebbe circa 100 px piu' in alto del centro.
-  Vale anche quando la posizione salvata di una nota non e' piu' sullo schermo
-  (monitor staccato): anche in quel caso la nota viene centralizzata.
-- **Backup a tre copie che scivolano (LIFO), ogni 2 minuti**: al posto del
-  singolo `notes.xml.bak` (rinnovato ogni minuto) ci sono `notes_1_bck.xml`
-  (l'ultimo creato), `notes_2_bck.xml` (2 minuti fa) e `notes_3_bck.xml`
-  (4 minuti fa, il piu' vecchio). Ad ogni giro il 3 viene eliminato, il 2
-  diventa 3, l'1 diventa 2 e la copia appena fatta prende il numero 1: si puo'
-  risalire indietro di due minuti per passo. La vecchia `notes.xml.bak` trovata
-  all'avvio viene recuperata come copia 1 (rinominata), non perduta.
-  Per recuperare una nota persa: chiudere l'app (`PostItNote.exe --esci`),
-  cancellare notes.xml e rinominare una delle tre copie in notes.xml.
-- **Appena nasce un biglietto, file e copia 1 scritti all'istante**: `NewNote`
-  chiama `Store.SaveNow()` (niente mezzo secondo di calma, niente salvataggio
-  periodico da 8 s) e poi `Store.BackupNow()`. Se la copia 1 ha gia' due minuti
-  si fa il giro completo della pila; se e' piu' recente si aggiorna solo lei e
-  il conto del timer riparte da li', cosi' la distanza fra le copie resta di
-  due minuti anche creando tre biglietti di seguito.
-- Prova automatica eseguita (script `_tmp\test-center.ps1`,
+## New in v0.9
+- **The new post-it is born in the center of the screen**: before it appeared at the top
+  (centered horizontally but 40 px from the top edge). Now the center of the
+  window coincides with the center of the work area (taskbar excluded); with more
+  monitors the screen where the pointer is used. Non-obvious detail: a
+  new note "shrinks" immediately to the first line of writing because
+  auto-fit is active, so it is first adapted and THEN
+  recentered, otherwise it would stay about 100 px higher than the center.
+  This also applies when the saved position of a note is no longer on the screen
+  (monitor disconnected): in that case too the note is centered.
+- **Three-copy sliding (LIFO) backup, every 2 minutes**: instead of the
+  single `notes.xml.bak` (renewed every minute) there are `notes_1_bck.xml`
+  (the last one created), `notes_2_bck.xml` (2 minutes ago) and `notes_3_bck.xml`
+  (4 minutes ago, the oldest). Each round the 3 is deleted, the 2
+  becomes 3, the 1 becomes 2 and the copy just made takes number 1: you can
+  go back two minutes per step. The old `notes.xml.bak` found
+  at startup is recovered as copy 1 (renamed), not lost.
+  To recover a lost note: close the app (`PostItNote.exe --esci`),
+  delete notes.xml and rename one of the three copies to notes.xml.
+- **As soon as a note is born, file and copy 1 written instantly**: `NewNote`
+  calls `Store.SaveNow()` (no half second of calm, no 8 s periodic
+  save) and then `Store.BackupNow()`. If copy 1 is already two minutes
+  old the full round of the stack is done; if it is more recent only it is updated and
+  the timer count restarts from there, so the distance between the copies stays at
+  two minutes even creating three notes in a row.
+- Automatic test executed (script `_tmp\test-center.ps1`,
   `_tmp\test-backup-rotate.ps1`, `_tmp\fix-pos-prova.ps1`):
-  - geometria della finestra nuova letta dall'esterno su schermo 3440x1440
-    (area di lavoro 3440x1392): finestra 260x52 in 1590,670 -> centro 1720,696
-    = centro esatto dello schermo, scostamento 0,0 (prima: scostamento 0,-104);
-  - cartella %APPDATA%\PostItNote osservata per oltre 4 minuti di esecuzione
-    continua, spostando una nota di 37 px a meta' prova per cambiare il
-    contenuto del file: alle 10:57:51 nasce `notes_1` (md5 885DF407), alle
-    10:59:51 (120 s esatti) `notes_1` diventa `notes_2` (md5 885DF407, data
-    vecchia conservata) e `notes_1` contiene il file aggiornato (md5 A64B9A7E);
-    alle 11:01:51 (altri 120 s) `notes_3` = 885DF407, `notes_2` = A64B9A7E,
-    `notes_1` = la copia nuova. Distanze fra le tre copie: 120 s esatti.
-  - scritta immediata alla nascita del biglietto (script `test-immediate.ps1`,
-    biglietto nuovo creato con `--new`): 1,2 secondi dopo l'avvio notes.xml
-    conteneva gia' il biglietto (5 note invece di 4, md5 6916E1E4, ore
-    12:11:14) e `notes_1_bck.xml` aveva LO STESSO md5 e la stessa ora, mentre
-    `notes_2` e `notes_3` restavano alle loro date precedenti (nessuno
-    scorrimento inutile); i giri successivi sono scattati alle 12:13:14 e
-    12:15:14, due minuti dopo la copia appena aggiornata, e le tre copie
-    risultavano distanziate di 120 s esatti l'una dall'altra.
+  - geometry of the new window read from the outside on screen 3440x1440
+    (work area 3440x1392): window 260x52 at 1590,670 -> center 1720,696
+    = exact center of the screen, offset 0.0 (before: offset 0,-104);
+  - %APPDATA%\PostItNote folder observed for over 4 minutes of continuous
+    running, moving a note by 37 px halfway through the test to change the
+    file content: at 10:57:51 `notes_1` is born (md5 885DF407), at
+    10:59:51 (exactly 120 s) `notes_1` becomes `notes_2` (md5 885DF407, old
+    date kept) and `notes_1` contains the updated file (md5 A64B9A7E);
+    at 11:01:51 (another 120 s) `notes_3` = 885DF407, `notes_2` = A64B9A7E,
+    `notes_1` = the new copy. Distances between the three copies: exactly 120 s.
+  - immediate write at the birth of the note (script `test-immediate.ps1`,
+    new note created with `--new`): 1.2 seconds after startup notes.xml
+    already contained the note (5 notes instead of 4, md5 6916E1E4, hour
+    12:11:14) and `notes_1_bck.xml` had THE SAME md5 and the same hour, while
+    `notes_2` and `notes_3` stayed at their previous dates (no
+    useless shifting); the following rounds fired at 12:13:14 and
+    12:15:14, two minutes after the copy just updated, and the three copies
+    were found spaced exactly 120 s apart from each other.
 
-## Novita' v0.8
-- **"Sempre in primo piano" col tasto destro**: nuova voce nel menu del
-  singolo post-it. Spuntata, la finestra resta sopra tutte le altre (stile
-  Windows `WS_EX_TOPMOST`); togliendo la spunta torna una finestra normale,
-  che si puo' coprire e sopra la quale si puo' lavorare. La scelta viene
-  salvata nel file XML (attributo `topmost`) e ripristinata all'avvio; vale
-  solo per il biglietto su cui si spunta, non per gli altri. Aprendo le
-  Proprieta' del biglietto la scelta non viene annullata.
-- **Backup del file delle note ogni minuto**: ogni 60 secondi notes.xml viene
-  copiato in `notes.xml.bak` nella stessa cartella (%APPDATA%\PostItNote).
-  Prima di ogni scrittura, se l'ultimo backup ha gia' piu' di un minuto,
-  viene salvata comunque la versione che sta per essere sostituita. Per
-  recuperare: chiudere l'app (`PostItNote.exe --esci`), cancellare notes.xml
-  e rinominare notes.xml.bak in notes.xml.
-- **Misura di default del carattere: 10 punti** (prima le impostazioni
-  generali salvate partite da 14 facevano nascere i nuovi biglietti a 14).
-  Le note gia' esistenti tengono la loro misura; per cambiarla: selezione del
-  testo → tasto destro → "Misura", oppure Proprieta' del biglietto.
-- Prova automatica eseguita (script `_tmp\test-top.ps1`, `_tmp\probe-top.ps1`
-  e interruttori `--top 1|0` e `--dumpmenu`): il menu col tasto destro di un
-  biglietto risulta "Proprieta... | Adatta altezza automaticamente | Adatta
-  altezza al testo | -- | Sempre in primo piano | Chiudi post-it"; simulato il
-  clic sulla voce, la finestra passa a `TopMost=True` e al secondo clic torna
-  `False`; letta dall'esterno, la finestra del post-it ha lo stile
-  `WS_EX_TOPMOST=True`, le altre `False`; chiuso e riavviato l'app, il
-  biglietto salvato con `topmost="1"` ritorna `TOPMOST=True`; il file `.bak`
-  viene creato all'avvio e rinnovato ogni 60 secondi esatti (avvio 13:50:08,
-  backup 13:51:08; prima ancora 13:39:52 e 13:40:52).
+## New in v0.8
+- **"Sempre in primo piano" with the right button**: new entry in the
+  single post-it menu. Checked, the window stays above all the others (Windows
+  style `WS_EX_TOPMOST`); removing the check it becomes a normal window
+  again, which can be covered and over which you can work. The choice is
+  saved in the XML file (`topmost` attribute) and restored at startup; it applies
+  only to the note on which it is checked, not to the others. Opening the
+  note Properties does not cancel the choice.
+- **Backup of the notes file every minute**: every 60 seconds notes.xml is
+  copied to `notes.xml.bak` in the same folder (%APPDATA%\PostItNote).
+  Before every write, if the last backup is already more than a minute old,
+  the version that is about to be replaced is saved anyway. To
+  recover: close the app (`PostItNote.exe --esci`), delete notes.xml
+  and rename notes.xml.bak to notes.xml.
+- **Default font size: 10 points** (before the
+  general settings saved started from 14 and made new notes be born at 14).
+  Existing notes keep their size; to change it: select the
+  text → right click → "Misura", or the note Properties.
+- Automatic test executed (script `_tmp\test-top.ps1`, `_tmp\probe-top.ps1`
+  and switches `--top 1|0` and `--dumpmenu`): the menu with the right button of a
+  note is "Proprieta... | Adatta altezza automaticamente | Adatta
+  altezza al testo | -- | Sempre in primo piano | Chiudi post-it"; simulating the
+  click on the entry, the window goes to `TopMost=True` and at the second click it goes back
+  to `False`; read from the outside, the post-it window has the style
+  `WS_EX_TOPMOST=True`, the others `False`; closed and restarted the app, the
+  note saved with `topmost="1"` returns `TOPMOST=True`; the `.bak` file
+  is created at startup and renewed every exactly 60 seconds (startup 13:50:08,
+  backup 13:51:08; before that 13:39:52 and 13:40:52).
 
-## Novita' v0.7
-- **Adattamento altezza ora anche in riduzione e automatico**: mentre scrivi
-  la finestra cresce *e* si restringe da sola, senza passare dal menu. Le righe
-  vuote in fondo non contano, quindi con una riga sola il post-it si stringe
-  fino a quella riga (misurato: 159 px con tre righe, 59 px con una riga,
-  spazio morto sotto l'ultima riga ~15 px). La voce "Adatta altezza
-  automaticamente" nel menu del biglietto permette di spegnerlo solo su una
-  nota (ad esempio su una nota che vuoi tenere piu' alta del testo).
-- **Si puo' scendere molto**: il limite minimo di altezza e' passato da 100 a
-  44 px e il margine interno in basso da 10 a 8 px; prima la finestra non
-  scendeva mai sotto i 100 px e sotto l'ultima riga restava una fascia vuota.
-- **Manuale contro automatico**: mentre trascini un bordo o un angolo
-  l'adattamento automatico sta fermo, quindi la misura che scegli resta tua
-  (la nota puo' restare piu' alta del testo). Al rilascio del mouse interviene
-  solo se il testo non avrebbe spazio: in quel caso la finestra cresce quel
-  tanto che basta. Misurato: finto trascinamento +80x+80 → 400x189 (nessun
-  rimbalzo), +120 di altezza → 309 mantenuti, trascinamento verso l'alto di
-  400 px → la finestra risale a 109 px per mostrare le tre righe.
-- **Finestre magnetiche (Edge Snapping)**: trascinando un post-it, se un suo
-  lato arriva entro 14 px dal bordo dello schermo (area di lavoro, quindi il
-  bordo superiore/laterale o la taskbar) oppure dal lato di un altro post-it,
-  il lato si aggancia e la finestra si allinea da sola. Funziona in orizzontale
-  e in verticale; si disattiva dal menu tray ("Finestre magnetiche") e la
-  scelta resta nel file XML (attributo `snap` radice).
-- **Uscita dell'app**: quando l'app viene chiusa (menu tray, logoff,
-  spegnimento) le note restano nel file; prima, chiudendo l'app da una finestra
-  aperta, quella nota veniva rimossa dal registro.
-- Prova automatica eseguita (script `_tmp\test-fit.ps1` e `_tmp\test-snap.ps1`):
-  scrivendo 3 righe a 320 px altezza 159; restringendo a 200 px cresce a 209;
-  allargando di nuovo torna a 159; sostituendo il testo con una riga sola
-  scende a 59 senza comandi manuali. Trascinando un post-it verso il bordo
-  sinistro si e' fermato a L=0 (bordo), trascinandolo vicino a un altro
-  post-it si e' fermato a L=600,T=200 (lato destro e lato alto dell'altro).
+## New in v0.7
+- **Height adaptation now also in shrinking and automatic**: while you write
+  the window grows *and* shrinks by itself, without going through the menu. The empty
+  lines at the bottom do not count, so with a single line the post-it shrinks
+  to that line (measured: 159 px with three lines, 59 px with one line,
+  dead space below the last line ~15 px). The "Adatta altezza
+  automaticamente" entry in the note menu allows turning it off only on a
+  single note (for example on a note you want to keep taller than the text).
+- **You can go much lower**: the minimum height limit went from 100 to
+  44 px and the bottom inner margin from 10 to 8 px; before the window never
+  went below 100 px and below the last line an empty band remained.
+- **Manual versus automatic**: while you drag an edge or a corner
+  the automatic adaptation stays still, so the size you choose stays yours
+  (the note can stay taller than the text). On mouse release it intervenes
+  only if the text would not have space: in that case the window grows just
+  enough. Measured: fake drag +80x+80 → 400x189 (no
+  bounce), +120 of height → 309 kept, drag upward of
+  400 px → the window goes back up to 109 px to show the three lines.
+- **Magnetic windows (Edge Snapping)**: dragging a post-it, if one of its
+  sides comes within 14 px of the screen edge (work area, so the
+  top/side edge or the taskbar) or of the side of another post-it,
+  the side snaps and the window aligns itself. It works in horizontal
+  and vertical; it is turned off from the tray menu ("Finestre magnetiche") and the
+  choice stays in the XML file (`snap` root attribute).
+- **App exit**: when the app is closed (tray menu, logoff,
+  shutdown) the notes stay in the file; before, closing the app from an
+  open window, that note was removed from the record.
+- Automatic test executed (script `_tmp\test-fit.ps1` and `_tmp\test-snap.ps1`):
+  writing 3 lines at 320 px height 159; shrinking to 200 px it grows to 209;
+  widening again it goes back to 159; replacing the text with a single line
+  it goes down to 59 without manual commands. Dragging a post-it toward the left
+  edge it stopped at L=0 (edge), dragging it near another
+  post-it it stopped at L=600,T=200 (right side and top side of the other).
 
-## Novita' v0.6
-- **La finestra segue il testo**: se quello che scrivi supera l'altezza
-  disponibile il post-it cresce da solo; vale anche quando restringi la
-  larghezza e il testo si spezza su piu' righe (la crescita automatica
-  riguarda solo testo e larghezza, quindi non "respinge" il ridimensionamento
-  verticale fatto a mano).
-- **Ridurre a filo del testo**: trascinando il bordo inferiore (o l'angolo)
-  la finestra puo' scendere fino all'ultima riga scritta; per stringerla
-  automaticamente a filo c'e' la voce di menu "Adatta altezza al testo"
-  (misura le righe reali del testo, cosi' funziona anche con caratteri di
-  dimensioni diverse nella stessa nota).
-- **Titolo sempre centrato**: il titolo nella striscia superiore viene
-  ridisegnato, e quindi ricentrato, a ogni cambio di larghezza.
-- **Titolo in grassetto**: nelle Proprieta' del singolo biglietto, accanto al
-  campo "Titolo" c'e' la checkbox "Grassetto" (spuntato = grassetto,
-  vuoto = normale). Il valore resta nel file XML (attributo `titlebold`) e
-  viene ripristinato all'avvio.
-- Prova automatica eseguita: altezza 140 -> 211 scrivendo 7 righe;
-  211 -> 286 restringendo a 200 px; "Adatta altezza al testo" 286 -> 211;
-  titolo centrato a 1 px dal centro reale sia a 320 sia a 200 px;
-  `titlebold="1"` salvato nel file.
+## New in v0.6
+- **The window follows the text**: if what you write exceeds the available
+  height the post-it grows by itself; this also applies when you shrink the
+  width and the text breaks onto more lines (the automatic
+  growth concerns only text and width, so it does not "push back" the manual
+  vertical resizing).
+- **Shrink to the text**: dragging the bottom edge (or the corner)
+  the window can go down to the last written line; to shrink it
+  automatically to the edge there is the menu entry "Adatta altezza al testo"
+  (it measures the real lines of the text, so it also works with characters of
+  different sizes in the same note).
+- **Title always centered**: the title in the top strip is
+  redrawn, and therefore recentered, at every width change.
+- **Bold title**: in the Properties of the single note, next to the
+  "Titolo" field there is the "Grassetto" checkbox (checked = bold,
+  empty = normal). The value stays in the XML file (`titlebold` attribute) and
+  is restored at startup.
+- Automatic test executed: height 140 -> 211 writing 7 lines;
+  211 -> 286 shrinking to 200 px; "Adatta altezza al testo" 286 -> 211;
+  title centered to 1 px from the real center both at 320 and at 200 px;
+  `titlebold="1"` saved in the file.
 
-## Novita' v0.5
-- Menu di formattazione col tasto destro quando c'e' testo selezionato:
+## New in v0.5
+- Formatting menu with the right button when there is selected text:
   Font, Misura, Stile, Colore testo, Colore sfondo, Inserisci URL.
-- Il campo di scrittura e' ora una RichTextBox: ogni pezzo di testo puo'
-  avere carattere, dimensione, stile, colore e sfondo propri.
-- Formattazione e link salvati nel file XML (attributo `rtf` in Base64 +
-  elementi `<link start len url>`); le note senza formattazione restano
-  esattamente come prima (retrocompatibilita' verificata).
-- Cursore "manina" quando il mouse passa sopra un testo linkato.
-- Attenzione: cambiare il carattere "di base" nelle Proprieta' del
-  biglietto riformatta tutta la nota, sovrascrivendo i formati locali.
+- The writing field is now a RichTextBox: each piece of text can
+  have its own font, size, style, colour and background.
+- Formatting and links saved in the XML file (`rtf` attribute in Base64 +
+  `<link start len url>` elements); notes without formatting stay
+  exactly as before (backward compatibility verified).
+- "Hand" cursor when the mouse passes over linked text.
+- Warning: changing the "base" font in the note
+  Properties reformats the whole note, overwriting the local formats.
 
-## Novita' v0.4.4
-- Corretto il bug che cancellava il testo delle note dal file XML quando si
-  chiudeva l'app: durante l'uscita il salvataggio rileggeva il testo dalla
-  finestra del box di scrittura (gia' in demolizione, quindi vuota) e
-  sovrascriveva il file senza testo. Ora il salvataggio usa la copia in
-  memoria del testo, aggiornata a ogni tasto.
+## New in v0.4.4
+- Fixed the bug that deleted the text of the notes from the XML file when the
+  app was closed: during exit the save reread the text from the
+  writing box window (already being destroyed, so empty) and
+  overwrote the file without text. Now the save uses the in-
+  memory copy of the text, updated at every keystroke.
 
-## Compilare (dopo modifiche al sorgente)
-Nessun SDK necessario: usa il compilatore .NET Framework incluso in Windows.
+## Compiling (after source changes)
+No SDK needed: it uses the .NET Framework compiler included in Windows.
 
 ```powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" `
@@ -806,26 +807,38 @@ Nessun SDK necessario: usa il compilatore .NET Framework incluso in Windows.
   Program.cs
 ```
 
-`postit.ico` e' l'icona incorporata nell'eseguibile (identica a quella della
-tray bar). Se manca, si rigenera con:
+`postit.ico` is the icon embedded in the executable (identical to the one in the
+tray bar). If it is missing, it is regenerated with:
 
 ```powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:MakeIcon.exe /r:System.Drawing.dll MakeIcon.cs
 .\MakeIcon.exe postit.ico
 ```
 
-Le due icone della pergamena (`icons\scroll_aperta.png` e `icons\scroll_chiusa.png`)
-vengono incorporate con i flag `/resource` qui sopra: sono immagini a colori con
-fondo trasparente (vedi Novita' v1.16.6). Se mancano, la striscia torna al disegno
-a tratteggio di riserva.
+The two scroll icons (`icons\scroll_aperta.png` and `icons\scroll_chiusa.png`)
+are embedded with the `/resource` flags above: they are colour images with
+transparent background (see New in v1.16.6). If they are missing, the strip goes back to the fallback
+hatched drawing.
 
-## Esecuzione
-Doppio clic su `PostItNote.exe` (l'app resta nella tray bar).
+## Running
+Double click on `PostItNote.exe` (the app stays in the tray bar).
 
-## Possibili passi successivi
-- Promemoria con data/ora e barra di completamento dei task.
-- **Ripristinare una copia giornaliera dal menu**, scegliendo la data da una
-  lista: oggi si fa a mano (chiudere l'app con `PostItNote.exe --esci`,
-  rinominare `notes_giorno-AAAAMMGG.xml` in `notes.xml`, riavviare).
-- Esportazione dei biglietti in testo semplice (o stampa), per avere un archivio
-  fuori dalla cartella di `%APPDATA%`.
+## Possible next steps
+- Reminders with date/time and task completion bar.
+- **Restore a daily copy from the menu**, choosing the date from a
+  list: today it is done by hand (close the app with `PostItNote.exe --esci`,
+  rename `notes_giorno-AAAAMMGG.xml` to `notes.xml`, restart).
+- Export of the notes as plain text (or printing), to have an archive
+  outside the `%APPDATA%` folder.
+
+## AI-Assisted Development
+
+PostItNote was developed with the assistance of Artificial Intelligence (AI).
+
+AI tools were used to support software design, source code generation, debugging, and documentation.
+
+## License
+
+PostItNote is released under the Apache License, Version 2.0.
+
+See the [LICENSE](LICENSE) file for the full license text.
