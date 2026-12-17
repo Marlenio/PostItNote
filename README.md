@@ -1,4 +1,4 @@
-# Desktop Post-it (v1.16.8)
+# Post-it Note (v1.16.8)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
