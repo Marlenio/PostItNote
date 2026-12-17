@@ -1,0 +1,28 @@
+# Compiled executables and binaries
+*.exe
+*.dll
+*.pdb
+
+# Excluded directories
+/icons/
+/Old/
+
+# Build directories
+bin/
+obj/
+Debug/
+Release/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.log
+
+# Windows system files
+Thumbs.db
+Desktop.ini
