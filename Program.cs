@@ -30,87 +30,87 @@ using Microsoft.Win32;
 namespace PostItNote
 {
     // ---------------------------------------------------------------------
-    // Post-it per desktop: icona nella tray bar + doppio click = nuovo
-    // post-it giallo sul desktop.
-    // v0.2: trascinamento corretto, proprieta' (colore pastello,
-    //       trasparenze, carattere) dal menu tray e dal menu del singolo
-    //       post-it.
-    // v0.6: la finestra cresce quando il testo (o la larghezza) lo chiede,
-    //       voce "Adatta altezza al testo", titolo sempre centrato e
-    //       titlebold salvato nelle proprieta' del biglietto.
-    // v0.9: un biglietto nuovo nasce al centro dello schermo; il backup del
-    //       file delle note diventa una pila di tre copie ogni due minuti
-    //       (notes_1_bck.xml = l'ultima, notes_3_bck.xml = la piu' vecchia);
-    //       appena nasce un biglietto notes.xml e notes_1_bck.xml vengono
-    //       riscritti all'istante, senza aspettare i salvataggi periodici.
-    // v1.0: notes.xml si scrive in modo ATOMICO (prima in un file a parte, poi
-    //       scambiato con quello definitivo): uno spegnimento improvviso a meta'
-    //       della scrittura non puo' piu' lasciare un notes.xml "a meta'" o pieno
-    //       di zeri, che e' il modo in cui le note si sono perse il 29/11. Se
-    //       all'avvio notes.xml e' illeggibile l'app riparte dalla copia di backup
-    //       piu' recente ancora integra e mette da parte il file marcio; un file
-    //       non integro non entra mai nella pila delle tre copie; e finche' il
-    //       file non e' stato letto e non c'e' nessun biglietto aperto, notes.xml
-    //       non viene riscritto (niente salvataggi "vuoti").
-    // v1.1: in piu' due protezioni dei contenuti. (1) archivio giornaliero: una
-    //       copia al giorno di notes.xml col nome notes_giorno-AAAAMMGG.xml (se ne
-    //       tengono le ultime 14), usata anche come ultima spiaggia se notes.xml
-    //       e le tre copie di backup non si leggono; (2) storico dei biglietti
-    //       chiusi in notes_cestino.xml: un biglietto chiuso non e' perso per
-    //       sempre, dal menu della tray bar "Note cancellate (storico: n)" si
-    //       riapre, si toglie dallo storico o si svuota tutto lo storico.
-    // v1.2: la voce del menu della tray bar si chiama "Note cancellate" (prima
-    //       "Biglietti chiusi") e il numero fra parentesi si aggiorna nell'
-    //       immediato: prima restava fermo al valore letto all'avvio dell'app,
-    //       quindi poteva non coincidere con l'elenco della finestra.
-    // v1.5: col tasto destro SUL TESTO SELEZIONATO il menu ha anche "Taglia",
-    //       "Copia", "Incolla", "Elimina" e "Seleziona tutto" (prima si potevano
-    //       usare solo i tasti CTRL+X / CTRL+C / CTRL+V / CTRL+A). In piu':
-    //       quando il testo scritto non entra nel biglietto - adattamento
-    //       automatico spento, oppure finestra gia' alta quanto lo schermo -
-    //       compare la barra di scorrimento verticale: nessuna scrittura resta
-    //       cosi' nascosta in fondo.
-    // v1.6: nel menu della tray bar la voce "Informazioni (versione 1.6)" apre
-    //       una finestra con il numero di release, la cartella in cui stanno le
-    //       note e i numeri di adesso: biglietti aperti, note finite nello
-    //       storico delle cancellate, copie di backup e archivi giornalieri.
-    //       Il numero di release sta nella costante Program.Versione.
-    // v1.16.1: l'annullamento (CTRL+Z) e il ripristino (CTRL+Y) non dipendono
-    //       piu' dalla memoria interna del box di scrittura, che si svuota da
-    //       sola quando il testo viene reassegnato (per esempio al ripristino
-    //       di una nota salvata) e con essa sparisce la possibilita' di tornare
-    //       indietro. Lo stack dell'annullamento e' dell'applicazione: ogni
-    //       modifica mette da parte lo stato di prima (RTF completo, cosi' font,
-    //       colori e link non si perdono) e CTRL+Z/CTRL+Y lo usano.
+    // Desktop post-it: tray bar icon + double click = new
+    // yellow post-it on the desktop.
+    // v0.2: fixed dragging, properties (pastel color,
+    //       transparency, font) from the tray menu and from the single
+    //       post-it menu.
+    // v0.6: the window grows when the text (or the width) asks for it,
+    //       "Adatta altezza al testo" menu item, always centered title and
+    //       titlebold saved in the note properties.
+    // v0.9: a new note is born at the center of the screen; the backup of the
+    //       notes file becomes a stack of three copies every two minutes
+    //       (notes_1_bck.xml = the newest, notes_3_bck.xml = the oldest);
+    //       as soon as a note is born notes.xml and notes_1_bck.xml are
+    //       rewritten instantly, without waiting for the periodic saves.
+    // v1.0: notes.xml is written ATOMICALLY (first to a separate file, then
+    //       swapped with the final one): a sudden shutdown in the middle
+    //       of the write can no longer leave a notes.xml "half-written" or full
+    //       of zeros, which is how the notes were lost on 29/11. If
+    //       at startup notes.xml is unreadable the app restarts from the newest
+    //       backup copy still intact and sets the corrupt file aside; a file
+    //       that is not intact never enters the stack of three copies; and until
+    //       the file has been read and no note is open, notes.xml
+    //       is not rewritten (no "empty" saves).
+    // v1.1: plus two content protections. (1) daily archive: one
+    //       copy per day of notes.xml named notes_giorno-AAAAMMGG.xml (the last
+    //       14 are kept), also used as a last resort if notes.xml
+    //       and the three backup copies cannot be read; (2) history of
+    //       closed notes in notes_cestino.xml: a closed note is not lost
+    //       forever, from the tray bar menu "Note cancellate (storico: n)" it
+    //       can be reopened, removed from the history, or the whole history can be emptied.
+    // v1.2: the tray bar menu item is called "Note cancellate" (before
+    //       "Biglietti chiusi") and the number in parentheses updates
+    //       immediately: before it stayed at the value read at app startup,
+    //       so it could differ from the list in the window.
+    // v1.5: with the right button ON SELECTED TEXT the menu also has "Taglia",
+    //       "Copia", "Incolla", "Elimina" and "Seleziona tutto" (before only
+    //       the keys CTRL+X / CTRL+C / CTRL+V / CTRL+A could be used). Also:
+    //       when the typed text does not fit in the note - automatic
+    //       fitting off, or the window already as tall as the screen -
+    //       the vertical scrollbar appears: no writing stays
+    //       hidden at the bottom.
+    // v1.6: in the tray bar menu the item "Informazioni (versione 1.6)" opens
+    //       a window with the release number, the folder where the
+    //       notes live and the current numbers: open notes, notes moved to
+    //       the deleted history, backup copies and daily archives.
+    //       The release number lives in the constant Program.Versione.
+    // v1.16.1: undo (CTRL+Z) and redo (CTRL+Y) no longer depend
+    //       on the internal memory of the text box, which empties by
+    //       itself when the text is reassigned (for example when restoring
+    //       a saved note) and with it the possibility of going
+    //       back disappears. The undo stack belongs to the application: every
+    //       change stores the previous state (full RTF, so fonts,
+    //       colors and links are not lost) and CTRL+Z/CTRL+Y use it.
 
-    // v1.16.7: RichEdit inizializzato prima di arrotolare la nota;
-    // aggiornamento scrollbar differito e protetto da rientri; salvataggi
-    // e rotazione backup sospesi fino al ripristino completo delle note;
-    // diagnostica Win32 con NativeErrorCode e versione assembly esplicita.
+    // v1.16.7: RichEdit initialized before rolling the note up;
+    // scrollbar update deferred and protected from re-entrance; saves
+    // and backup rotation suspended until the notes are fully restored;
+    // Win32 diagnostics with NativeErrorCode and explicit assembly version.
     // ---------------------------------------------------------------------
 
     static class Program
     {
-        /// <summary>Numero di release: compare nel menu della tray bar
-        /// ("Informazioni"), nella punta dell'icona e nella finestra
-        /// delle informazioni.</summary>
+        /// <summary>Release number: shown in the tray bar menu
+        /// ("Informazioni"), in the icon tooltip and in the
+        /// information window.</summary>
         public const string Versione = "1.16.8";
 
-        /// <summary>Data della release, formato giorno/mese/anno.</summary>
+        /// <summary>Release date, day/month/year format.</summary>
         public const string VersioneData = "16/12/2026";
 
         [STAThread]
         static void Main()
         {
-            // Impedisce di avviare piu' copie dell'applicazione
+            // Prevents starting multiple copies of the application
             bool createdNew;
             using (var mutex = new Mutex(true, "PostItNote_SingleInstance", out createdNew))
             {
                 if (!createdNew)
                 {
-                    // "--esci": un secondo avvio chiede all'istanza gia' in
-                    // esecuzione di chiudersi bene (salvando le note), come il
-                    // comando "Esci" del menu della tray bar.
+                    // "--esci": a second start asks the already running
+                    // instance to close properly (saving the notes), like the
+                    // "Esci" command of the tray bar menu.
                     string[] a = Environment.GetCommandLineArgs();
                     if (a.Length > 1 && a[1] == "--esci")
                     {
@@ -128,8 +128,8 @@ namespace PostItNote
                 Application.SetCompatibleTextRenderingDefault(false);
                 try
                 {
-                    // Durante il ripristino WinForms puo' intercettare internamente
-                    // una Win32Exception: intercettiamola senza proseguire alla cieca.
+                    // During restore WinForms may internally intercept
+                    // a Win32Exception: catch it without proceeding blindly.
                     ThreadExceptionEventHandler restoreHandler = (sender, args) =>
                     {
                         Store.RestoreFault = true;
@@ -156,13 +156,13 @@ namespace PostItNote
         }
     }
 
-    /// <summary>Una delle tonalita' pastello disponibili per i post-it.</summary>
+    /// <summary>One of the pastel tones available for the post-its.</summary>
     sealed class NoteColor
     {
         public readonly string Name;
-        public readonly Color Back;   // sfondo del biglietto
-        public readonly Color Strip;  // striscia superiore ("adesivo")
-        public readonly Color Border; // bordo sottile
+        public readonly Color Back;   // note background
+        public readonly Color Strip;  // top strip ("adhesive")
+        public readonly Color Border; // thin border
 
         public NoteColor(string name, Color back, Color strip, Color border)
         {
@@ -184,19 +184,19 @@ namespace PostItNote
         public static readonly NoteColor[] All = { Giallo, Verde, Celeste, Viola };
     }
 
-    /// <summary>Insieme di opzioni condivise: colore, trasparenza, carattere.</summary>
+    /// <summary>Set of shared options: color, transparency, font.</summary>
     sealed class NoteSettings
     {
         public NoteColor Color = Palette.Giallo;
-        public double Opacity = 1.0;               // 1 = opaco
+        public double Opacity = 1.0;               // 1 = opaque
         public string FontFamily = "Segoe UI";
-        public float FontSize = 10f;       // misura di default: 10 punti
+        public float FontSize = 10f;       // default size: 10 points
         public bool Bold = false;
         public bool Italic = false;
-        public string Title = "";          // titolo del singolo post-it
-        public bool TitleBold = false;     // titolo scritto in grassetto
-        public bool AutoFit = true;        // l'altezza segue il testo, da solo
-        public bool OnTop = false;         // il post-it resta sempre in primo piano
+        public string Title = "";          // title of the single post-it
+        public bool TitleBold = false;     // title written in bold
+        public bool AutoFit = true;        // the height follows the text, by itself
+        public bool OnTop = false;         // the post-it always stays on top
 
         public NoteSettings Clone()
         {
@@ -214,10 +214,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Copia usata dalla finestra "Proprieta'": tutto quello che la
-        /// finestra permette di cambiare, MAI "sempre in primo piano", che e'
-        /// una scelta presa col tasto destro sul post-it e non deve essere
-        /// annullata aprendo le impostazioni.
+        /// Copy used by the "Proprieta'" window: everything the
+        /// window allows to change, NEVER "always on top", which is
+        /// a choice made with the right button on the post-it and must not be
+        /// undone by opening the settings.
         /// </summary>
         public void CopyEditsFrom(NoteSettings s)
         {
@@ -235,28 +235,28 @@ namespace PostItNote
         }
     }
 
-    /// <summary>Le impostazioni predefinite usate per le NUOVE finestre.</summary>
+    /// <summary>The default settings used for NEW windows.</summary>
     static class Settings
     {
         public static readonly NoteSettings Global = new NoteSettings();
 
-        // finestre "magnetiche": trascinando un post-it, il lato vicino si
-        // aggancia al bordo dello schermo o al bordo di un altro post-it
+        // "magnetic" windows: when dragging a post-it, the near side
+        // snaps to the screen edge or to another post-it's edge
         public static bool Snap = true;
 
-        // se attivo, i post-it vengono "attaccati" alla finestra del desktop
-        // (Progman) e cosi' compaiono su TUTTI i desktop virtuali. Serve pero'
-        // che i desktop virtuali ci siano davvero: con uno solo la voce del
-        // menu della tray bar resta grigia e non succede niente.
+        // if on, the post-its are "attached" to the desktop window
+        // (Progman) and so they appear on ALL virtual desktops. But
+        // the virtual desktops must really exist: with only one, the
+        // tray bar menu item stays gray and nothing happens.
         public static bool AllDesktops = true;
 
-        // la diagnostica che l'app scrive in debug.log: si accende e si spegne
-        // dalla voce "Registro di debug" del menu della tray bar
+        // the diagnostics the app writes in debug.log: turned on and off
+        // from the "Registro di debug" item of the tray bar menu
         public static bool DebugLog = true;
 
-        // se la casella "Mantieni la trasparenza al riavvio" nelle proprieta'
-        // dell'app e' spenta, la trasparenza scelta vale solo per la sessione
-        // in corso: al riavvio le nuove finestre tornano al valore predefinito.
+        // if the "Mantieni la trasparenza al riavvio" checkbox in the app
+        // properties is off, the chosen transparency is valid only for the
+        // current session: at restart the new windows go back to the default value.
         public static bool TraspPersist = true;
 
         public static readonly float[] FontSizes = { 8f, 9f, 10f, 11f, 12f, 14f, 16f, 20f };
@@ -275,11 +275,11 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Desktop virtuali. Windows non offre una funzione pubblica per elencarli,
-    /// ma il loro numero si legge senza rischi nel registro (la lista dei GUID
-    /// dei desktop attivi) e una finestra si puo' far comparire su tutti
-    /// "attaccandola" alla finestra del desktop, Progman: e' il trucco usato da
-    /// anni, non servono librerie esterne ne' interfacce interne di Windows.
+    /// Virtual desktops. Windows offers no public function to list them,
+    /// but their number can be read safely from the registry (the list of
+    /// GUIDs of the active desktops) and a window can be made to appear on
+    /// all of them by "attaching" it to the desktop window, Progman: it is
+    /// a trick used for years, no external libraries nor internal Windows interfaces are needed.
     /// </summary>
     static class Desktops
     {
@@ -305,11 +305,11 @@ namespace PostItNote
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
 
-        private static IntPtr _progman = IntPtr.Zero;   // la finestra "Program Manager"
-        private static int _cachedCount = -1;           // numero di desktop letto adesso
+        private static IntPtr _progman = IntPtr.Zero;   // the "Program Manager" window
+        private static int _cachedCount = -1;           // number of desktops read now
         private static long _cacheUntil = 0;
 
-        /// <summary>La finestra del desktop (Progman), cercata una volta sola.</summary>
+        /// <summary>The desktop window (Progman), looked up only once.</summary>
         private static IntPtr Progman()
         {
             if (_progman == IntPtr.Zero) _progman = FindWindow("Progman", "Program Manager");
@@ -317,9 +317,9 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Quanti desktop virtuali ci sono adesso (1 = uno solo, quindi la
-        /// scelta non serve). Il numero viene dal registro di Windows e viene
-        /// riletto al massimo ogni due secondi, cosi' l'app non rallenta.
+        /// How many virtual desktops there are now (1 = only one, so the
+        /// choice is useless). The number comes from the Windows registry and
+        /// is re-read at most every two seconds, so the app does not slow down.
         /// </summary>
         public static int Count()
         {
@@ -344,17 +344,17 @@ namespace PostItNote
             return n;
         }
 
-        /// <summary>Il "proprietario" attuale della finestra (0 = nessuno).</summary>
+        /// <summary>The current "owner" of the window (0 = none).</summary>
         public static IntPtr OwnerOf(IntPtr hwnd)
         {
             return hwnd == IntPtr.Zero ? IntPtr.Zero : GetWindowLongPtr(hwnd, GWL_HWNDPARENT);
         }
 
         /// <summary>
-        /// Dice se una finestra e' marcata come "strumento" (WS_EX_TOOLWINDOW):
-        /// Windows in questo modo non la mostra ne' nella barra delle
-        /// applicazioni, ne' nell'elenco di ALT+TAB e ne' nella schermata dei
-        /// desktop virtuali (WIN+TAB).
+        /// Tells whether a window is marked as a "tool" window (WS_EX_TOOLWINDOW):
+        /// Windows in this way does not show it in the taskbar, nor in the
+        /// ALT+TAB list, nor in the virtual desktops screen
+        /// (WIN+TAB).
         /// </summary>
         public static bool IsToolWindow(IntPtr hwnd)
         {
@@ -363,15 +363,15 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Marca (o smarca) la finestra come "strumento" e avvisa Windows che
-        /// la finestra e' cambiata, cosi' sparisce da barra e ALT+TAB.
+        /// Marks (or unmarks) the window as a "tool" window and tells Windows
+        /// the window has changed, so it disappears from the taskbar and ALT+TAB.
         /// </summary>
         public static bool MakeToolWindow(IntPtr hwnd, bool on)
         {
             if (hwnd == IntPtr.Zero) return false;
             long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
             long now = on ? ((ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW) : (ex & ~WS_EX_TOOLWINDOW);
-            if (now == ex) return IsToolWindow(hwnd) == on;   // gia' a posto
+            if (now == ex) return IsToolWindow(hwnd) == on;   // already in place
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(now));
             SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             bool ok = IsToolWindow(hwnd) == on;
@@ -381,16 +381,16 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Attacca la finestra al desktop (on = true) cosi' compare su tutti i
-        /// desktop virtuali, oppure la stacca (on = false) e la finestra torna
-        /// a appartenere al solo desktop in cui si trova.
+        /// Attaches the window to the desktop (on = true) so it appears on all
+        /// virtual desktops, or detaches it (on = false) and the window goes
+        /// back to belonging only to the desktop where it is.
         /// </summary>
         public static bool AttachToShell(IntPtr hwnd, bool on)
         {
             if (hwnd == IntPtr.Zero) return false;
             IntPtr shell = on ? Progman() : IntPtr.Zero;
             if (on && shell == IntPtr.Zero) { Store.Dbg("desktop: la finestra Progman non e' stata trovata"); return false; }
-            if (GetWindowLongPtr(hwnd, GWL_HWNDPARENT) == shell) return true;   // gia' a posto
+            if (GetWindowLongPtr(hwnd, GWL_HWNDPARENT) == shell) return true;   // already in place
             SetWindowLongPtr(hwnd, GWL_HWNDPARENT, shell);
             SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
             bool ok = GetWindowLongPtr(hwnd, GWL_HWNDPARENT) == shell;
@@ -400,9 +400,9 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Alza la finestra sopra tutte le altre e subito dopo la rimette nella
-        /// fascia "normale": resta sopra a tutto quello che era aperto, ma si
-        /// puo' ancora coprire come una finestra comune.
+        /// Raises the window above all the others and right after puts it back
+        /// in the "normal" band: it stays above everything that was open, but
+        /// it can still be covered like a common window.
         /// </summary>
         public static void RaiseToTopOfScreen(IntPtr hwnd)
         {
@@ -412,8 +412,8 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Quante finestre visibili stanno sopra una finestra (0 = e' la piu' in
-        /// alto di tutte). Serve per scrivere nei log la prova del risultato.
+        /// How many visible windows are above a window (0 = it is the topmost
+        /// of all). Used to write the proof of the result in the logs.
         /// </summary>
         public static int VisibleAbove(IntPtr hwnd)
         {
@@ -434,14 +434,14 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Disegna a runtime l'icona "post-it": quadrato giallo con angoli
-    /// arrotondati, angolo piegato e qualche riga di "scrittura".
+    /// Draws the "post-it" icon at runtime: yellow square with rounded
+    /// corners, folded corner and a few lines of "writing".
     /// </summary>
     static class PostItIcon
     {
-        // Le icone sono identiche per dimensione: le tengo in cache cosi' ogni
-        // richiesta non crea un nuovo handle GDI. Senza cache ogni Create()
-        // allocava un HICON che non veniva mai distrutto (perdita di risorse).
+        // The icons are identical per size: they are kept in cache so every
+        // request does not create a new GDI handle. Without cache every Create()
+        // allocated an HICON that was never destroyed (resource leak).
         private static readonly object _gate = new object();
         private static readonly System.Collections.Generic.Dictionary<int, Icon> _cache =
             new System.Collections.Generic.Dictionary<int, Icon>();
@@ -467,9 +467,9 @@ namespace PostItNote
                 g.Clear(Color.Transparent);
 
                 float s = size;
-                float m = s * 0.08f;      // margine
-                float fold = s * 0.30f;   // dimensione dell'angolo piegato
-                float r = s * 0.10f;      // raggio angoli arrotondati
+                float m = s * 0.08f;      // margin
+                float fold = s * 0.30f;   // size of the folded corner
+                float r = s * 0.10f;      // rounded corner radius
 
                 var body = new GraphicsPath();
                 body.AddLines(new[]
@@ -510,8 +510,8 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Contesto dell'applicazione: nessuna finestra principale,
-    /// l'app vive nella tray bar.
+    /// Application context: no main window,
+    /// the app lives in the tray bar.
     /// </summary>
     sealed class TrayContext : ApplicationContext
     {
@@ -521,13 +521,13 @@ namespace PostItNote
 
         public TrayContext()
         {
-            Store.Init(); // autosave periodico di sicurezza
+            Store.Init(); // periodic safety autosave
             Store.DbgAlways("avvio Post-it versione " + Program.Versione +
                             "  exe: " + Application.ExecutablePath);
-            // Le voci spuntate del menu si creano qui, prima che vengano lette
-            // le note: senza questa anteprima la spunta sarebbe quella di
-            // default anche se l'utente l'aveva cambiata (e il primo clic
-            // riattiverebbe l'opzione invece di disattivarla).
+            // The checked menu items are created here, before the notes are read:
+            // without this preview the check would be the default one even if the
+            // user had changed it (and the first click would re-enable the option
+            // instead of disabling it).
             Store.PeekSettings();
 
             var menu = new ContextMenuStrip();
@@ -542,7 +542,7 @@ namespace PostItNote
                     dlg.ShowDialog();
                 }
             });
-            // finestre "magnetiche": accende/spegne l'aggancio ai bordi
+            // "magnetic" windows: turns edge snapping on/off
             var snapItem = new ToolStripMenuItem("Finestre magnetiche (aggancio ai bordi)")
             {
                 CheckOnClick = true,
@@ -557,8 +557,8 @@ namespace PostItNote
             menu.Items.Add(snapItem);
             menu.Items.Add(new ToolStripSeparator());
 
-            // post-it su tutti i desktop virtuali: la voce si puo' usare solo
-            // se i desktop virtuali esistono davvero, altrimenti resta grigia
+            // post-its on all virtual desktops: the item can be used only
+            // if the virtual desktops really exist, otherwise it stays gray
             var deskItem = new ToolStripMenuItem("Mostra i post-it su tutti i desktop")
             {
                 CheckOnClick = true,
@@ -584,7 +584,7 @@ namespace PostItNote
             };
             menu.Items.Add(deskItem);
 
-            // registro di debug: accende/spegne la diagnostica scritta in debug.log
+            // debug log: turns the diagnostics written in debug.log on/off
             var logItem = new ToolStripMenuItem("Registro di debug")
             {
                 CheckOnClick = true,
@@ -594,8 +594,8 @@ namespace PostItNote
             logItem.CheckedChanged += (s, e) =>
             {
                 Settings.DebugLog = logItem.Checked;
-                // questa riga si scrive sempre: cosi' nel file si capisce perche'
-                // dal certo punto in poi non compare piu' niente
+                // this line is always written: so in the file one understands why
+                // from a certain point on nothing appears anymore
                 Store.DbgAlways("registro di debug = " + Settings.DebugLog + " (" + Store.LogPath + ")");
                 Store.SaveAll();
             };
@@ -604,16 +604,16 @@ namespace PostItNote
             menu.Items.Add(new ToolStripSeparator());
             var trashItem = new ToolStripMenuItem();
             trashItem.Click += (s, e) => { using (var dlg = new TrashForm()) dlg.ShowDialog(); };
-            // il numero fra parentesi deve essere quello che si vede aprendo la
-            // finestra: si aggiorna a ogni cancellazione/recupero/purge (evento
-            // TrashChanged) e di nuovo appena il menu viene aperto
+            // the number in parentheses must be the one seen when opening the
+            // window: it updates on every delete/restore/purge (event
+            // TrashChanged) and again as soon as the menu is opened
             Store.TrashChanged += delegate { trashItem.Text = TrashLabel(); };
             menu.Opening += delegate { trashItem.Text = TrashLabel(); };
             trashItem.Text = TrashLabel();
             menu.Items.Add(trashItem);
 
-            // le informazioni sull'app: il numero di release compare gia'
-            // nell'etichetta della voce, cosi' si legge a colpo d'occhio
+            // information about the app: the release number is already
+            // in the item label, so it can be read at a glance
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Informazioni (versione " + Program.Versione + ")", null,
                            (s, e) => { using (var dlg = new AboutForm()) dlg.ShowDialog(); });
@@ -632,25 +632,25 @@ namespace PostItNote
                 if (e.Button == MouseButtons.Left) NewNote();
             };
 
-            // uscita "garbata" anche da riga di comando (PostItNote.exe --esci):
-            // un secondo avvio segnala tramite un evento nominale di sistema;
-            // lo controlliamo da un timer sull'interfaccia stessa (niente
-            // marshalling tra thread: l'uscita avviene gia' sul thread giusto)
+            // "graceful" exit also from the command line (PostItNote.exe --esci):
+            // a second start signals through a named system event;
+            // we watch it from a timer on the UI itself (no
+            // marshalling between threads: the exit already happens on the right thread)
             _exitEvent = new EventWaitHandle(false, EventResetMode.ManualReset, "PostItNote_ExitSignal");
             _exitTimer = new System.Windows.Forms.Timer();
             _exitTimer.Interval = 250;
             _exitTimer.Tick += (s, e) => { if (_exitEvent.WaitOne(0)) ExitFromTray(); };
             _exitTimer.Start();
 
-            // Salva sempre: all'uscita normale, all'avviso di chiusura della
-            // sessione (logoff/spegnimento) e a sessione gia' conclusa.
-            // In questi casi le note NON si cancellano dal file: la chiusura
-            // delle finestre e' causata dall'uscita dell'app, non dall'utente.
+            // Always saves: on normal exit, on the session closing
+            // notification (logoff/shutdown) and when the session is already over.
+            // In these cases the notes are NOT deleted from the file: the closing
+            // of the windows is caused by the app exiting, not by the user.
             Application.ApplicationExit += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
             SystemEvents.SessionEnding += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
             SystemEvents.SessionEnded += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
 
-            // Ripristina le note che erano aperte alla precedente esecuzione
+            // Restores the notes that were open in the previous run
             Store.Load();
             Store.Dbg("ricostra: note da ripristinare = " + Store.Pending.Count);
             foreach (var d in Store.Pending)
@@ -664,22 +664,22 @@ namespace PostItNote
             if (Store.RestoreFault)
                 throw new InvalidOperationException("Errore UI durante il ripristino: salvataggi sospesi.");
             Store.RestoreInProgress = false;
-            Store.Pending.Clear();   // ripristino riuscito: le note sono ora in OpenNotes, Pending non serve piu'
+            Store.Pending.Clear();   // restore succeeded: the notes are now in OpenNotes, Pending is no longer needed
             Store.Dbg("ripristino completato: " + Store.OpenNotes.Count + " note");
 
-            // Se il file delle note era illeggibile l'utente deve saperlo subito:
-            // l'avviso parte appena il ciclo di messaggi dell'app e' avviato.
+            // If the notes file was unreadable the user must know right away:
+            // the notice is sent as soon as the app message loop is running.
             if (Store.LoadProblem != null) Store.ShowLoadProblem(Store.LoadProblem);
 
-            // interruttore di prova: "PostItNote.exe --new" apre subito un
-            // biglietto (permette di collaudare salvataggio e ripristino)
+            // test switch: "PostItNote.exe --new" immediately opens a
+            // note (lets you test saving and restoring)
             string[] cmd = Environment.GetCommandLineArgs();
             if (cmd.Length > 1 && cmd[1] == "--new") NewNote();
 
-            // interruttore di prova: "--desktest" scrive nel log cosa si puo'
-            // fare davvero coi desktop virtuali su questo PC: quanti sono, se
-            // Progman c'e', se il biglietto si attacca/stacca e in che ordine
-            // di sovrapposizione finisce quando lo si apre
+            // test switch: "--desktest" writes in the log what can really
+            // be done with virtual desktops on this PC: how many there are, whether
+            // Progman exists, whether the note attaches/detaches and in what
+            // stacking order it ends up when opened
             if (cmd.Length > 1 && cmd[1] == "--desktest")
             {
                 Store.Dbg("desktest: desktop virtuali nel registro = " + Desktops.Count());
@@ -700,18 +700,18 @@ namespace PostItNote
                 killer.Start();
             }
 
-            // interruttore di prova: "--dumpmenu" apre un biglietto e scrive
-            // nel log le voci del suo menu col tasto destro, poi simula il clic
-            // sulla voce "Sempre in primo piano"
+            // test switch: "--dumpmenu" opens a note and writes
+            // in the log the items of its right-button menu, then simulates the click
+            // on the "Sempre in primo piano" item
             if (cmd.Length > 1 && cmd[1] == "--dumpmenu")
             {
                 var n = NewNote();
                 n.TestMenu();
             }
 
-            // interruttore di prova: "--top 1|0" apre un biglietto e
-            // accende/spegne il "sempre in primo piano" (collauda la voce del
-            // menu col tasto destro, la finestra e il salvataggio nel file)
+            // test switch: "--top 1|0" opens a note and
+            // turns "always on top" on/off (tests the
+            // right-button menu item, the window and the save to file)
             if (cmd.Length > 2 && cmd[1] == "--top")
             {
                 var n = NewNote();
@@ -719,9 +719,9 @@ namespace PostItNote
                 n.SetOnTop(cmd[2] == "1");
             }
 
-            // prova automatica di salvataggio/ripristino: scrive il testo in
-            // una nota nuova (con gli stessi meccanismi della digitazione) e
-            // dopo un secondo chiude l'app come farebbe "Esci" dal menu tray
+            // automatic save/restore test: writes the text into
+            // a new note (with the same mechanisms as typing) and
+            // after a second closes the app like "Esci" from the tray menu would
             if (cmd.Length > 2 && cmd[1] == "--testtext")
             {
                 var n = NewNote();
@@ -733,23 +733,23 @@ namespace PostItNote
                 killer.Start();
             }
 
-            // prova automatica di "adatta altezza" e ricentraggio del titolo:
-            // --testfit <testo> [larghezza1] [larghezza2] ... [--then <testo2>] [--fit]
-            // nel testo: "|" = a-capo, "_" = spazio (la riga di comando non
-            // accetta argomenti con spazi). Crea un biglietto con titolo in
-            // grassetto, scrive il testo, poi cambia la larghezza in sequenza
-            // (900 ms, 1300 ms, ...): il titolo deve ricentrarsi e l'altezza
-            // deve cambiare DA SOLA secondo le righe che servono. Con --then
-            // sostituisce il testo con uno piu' corto (la finestra deve
-            // stringersi senza comandi manuali); con --fit invoca la voce di
-            // menu "Adatta altezza al testo".
+            // automatic "fit height" and title re-centering test:
+            // --testfit <text> [width1] [width2] ... [--then <text2>] [--fit]
+            // in the text: "|" = newline, "_" = space (the command line does not
+            // accept arguments with spaces). Creates a note with a bold
+            // title, writes the text, then changes the width in sequence
+            // (900 ms, 1300 ms, ...): the title must re-center and the height
+            // must change BY ITSELF according to the lines needed. With --then
+            // it replaces the text with a shorter one (the window must
+            // shrink without manual commands); with --fit it invokes the
+            // "Adatta altezza al testo" menu item.
             if (cmd.Length > 2 && cmd[1] == "--testfit")
             {
                 var n = NewNote();
                 n.Location = new Point(1400, 700);
                 n.ClientSize = new Size(320, 140);
                 n.SetTitle("TITOLO CENTRO", !cmd.Any(a => a == "--nobold"));
-                n.Opacity = 1.0;   // senza trasparenza la prova sui pixel e' pulita
+                n.Opacity = 1.0;   // without transparency the pixel test is clean
                 n.SetText(cmd[2].Replace("|", "\n").Replace("_", " "));
 
                 int dummy;
@@ -773,8 +773,8 @@ namespace PostItNote
 
                 int tEnd = 900 + 400 * widths.Count;
 
-                // "--then <testo2>": texto piu' corto, per vedere la finestra
-                // che si stringe da sola
+                // "--then <text2>": shorter text, to see the window
+                // shrinking by itself
                 int ti = Array.IndexOf(cmd, "--then");
                 if (ti >= 0 && ti + 1 < cmd.Length)
                 {
@@ -793,7 +793,7 @@ namespace PostItNote
                     tEnd += 700;
                 }
 
-                // "--fit": stringe la finestra a filo dell'ultima riga di testo
+                // "--fit": shrinks the window flush with the last line of text
                 if (cmd.Any(a => a == "--fit"))
                 {
                     var fitter = new System.Windows.Forms.Timer();
@@ -815,11 +815,11 @@ namespace PostItNote
                 killer2.Start();
             }
 
-            // prova automatica dell'INCOLLO (Ctrl+V), il caso reale in cui il
-            // testo arriva tutto insieme e il cursore resta in fondo:
-            // --testpaste <testo>  ("|" = a-capo, "_" = spazio)
-            // apre un biglietto 320x120, incolla, e la finestra deve crescere
-            // DA SOLA fino a mostrare tutto il testo (view di nuovo in cima)
+            // automatic test of PASTE (Ctrl+V), the real case where the
+            // text arrives all at once and the cursor stays at the end:
+            // --testpaste <text>  ("|" = newline, "_" = space)
+            // opens a 320x120 note, pastes, and the window must grow
+            // BY ITSELF until all the text is shown (view back on top)
             if (cmd.Length > 2 && cmd[1] == "--testpaste")
             {
                 var n = NewNote();
@@ -843,8 +843,8 @@ namespace PostItNote
                 check.Tick += (s, e) => { check.Stop(); n.Diag("dopo 1,3 secondi"); };
                 check.Start();
 
-                // si accorcia il testo: la finestra deve stringersi a pelo della
-                // riga rimasta, anche se il box era scrollato in fondo
+                // the text is shortened: the window must shrink flush with the
+                // remaining line, even if the box was scrolled to the bottom
                 var shorter = new System.Windows.Forms.Timer();
                 shorter.Interval = 2800;
                 shorter.Tick += (s, e) =>
@@ -856,9 +856,9 @@ namespace PostItNote
                 };
                 shorter.Start();
 
-                // testo due volte piu' lungo dello schermo: la finestra si
-                // ferma al bordo dello schermo e il box resta scrollato; le
-                // misure successive devono comunque essere giuste
+                // text twice as long as the screen: the window
+                // stops at the screen edge and the box stays scrolled; the
+                // following measurements must still be correct
                 var huge = new System.Windows.Forms.Timer();
                 huge.Interval = 3600;
                 huge.Tick += (s, e) =>
@@ -878,16 +878,16 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Nuovo post-it: nasce AL CENTRO dello schermo (e non in alto). Su PC
-        /// con piu' monitor si usa lo schermo dove c'e' il puntatore, cosi' il
-        /// biglietto compare dove si sta lavorando. Un biglietto che segue il
-        /// testo (adattamento automatico) si "stringe" subito alla prima riga:
-        /// per questo lo si adatta e POI si ricentra, cosi' il centro reale del
-        /// biglietto e' davvero il centro dello schermo.
+        /// New post-it: born AT THE CENTER of the screen (and not at the top). On PCs
+        /// with more monitors the screen where the pointer is used, so the
+        /// note appears where the work is happening. A note that follows the
+        /// text (automatic fitting) "shrinks" right away to the first line:
+        /// for this it is fitted and THEN re-centered, so the real center of the
+        /// note is truly the center of the screen.
         /// </summary>
-        /// <summary>Etichetta della voce "Note cancellate" nel menu della tray
-        /// bar: il numero fra parentesi e' sempre quello che si vedra' aprendo
-        /// la finestra dello storico.</summary>
+        /// <summary>Label of the "Note cancellate" item in the tray
+        /// bar menu: the number in parentheses is always the one that will be seen
+        /// when opening the history window.</summary>
         private static string TrashLabel()
         {
             return "Note cancellate (storico: " + Store.TrashCount + ")";
@@ -903,33 +903,33 @@ namespace PostItNote
             note.Show();
             if (note.FitsAutomatically) note.FitHeightToText();
             note.CenterOnScreen();
-            // oltre al centro, il biglietto nuovo deve anche VEDESI subito: va
-            // messo davanti a tutte le finestre aperte sul desktop
+            // besides the center, the new note must also BE SEEN right away: it goes
+            // in front of all the windows open on the desktop
             note.ShowOnEveryDesktop();
             note.RaiseAboveEverything();
 
-            // il biglietto nuovo deve comparire subito nel file delle note e
-            // nella copia piu' recente del backup, senza aspettare i 600 ms di
-            // calma o il salvataggio periodico di 8 secondi
+            // the new note must appear right away in the notes file and
+            // in the newest backup copy, without waiting for the 600 ms of
+            // calm or the 8-second periodic save
             Store.SaveNow();
             Store.BackupNow();
             return note;
         }
 
-        /// <summary>Chiusura normale dell'applicazione (come "Esci" dal menu).</summary>
+        /// <summary>Normal application shutdown (like "Esci" from the menu).</summary>
         private void ExitFromTray()
         {
-            Store.Exiting = true;   // le finestre si chiudono, le note restano
-            Store.SaveAll();      // salva le note attive prima di uscire
+            Store.Exiting = true;   // the windows close, the notes stay
+            Store.SaveAll();      // saves the active notes before exiting
             _tray.Visible = false;
             ExitThread();
         }
     }
 
     /// <summary>
-    /// Finestra delle proprieta': colore pastello, trasparenza,
-    /// famiglia/dimensione/stile del carattere.
-    /// Le modifiche vengono passate al chiamante tramite onAccept.
+    /// Properties window: pastel color, transparency,
+    /// font family/size/style.
+    /// The changes are passed to the caller through onAccept.
     /// </summary>
     sealed class PropertiesForm : Form
     {
@@ -944,19 +944,19 @@ namespace PostItNote
         private CheckBox _boldCheck;
         private CheckBox _italicCheck;
         private Label _preview;
-        private TextBox _titleBox;          // solo nelle proprieta' del post-it
-        private CheckBox _titleBoldCheck;   // titolo in grassetto (solo nota)
-        private CheckBox _autoStartCheck;   // solo nelle proprieta' dell'app
-        private CheckBox _traspPersistCheck;   // solo nelle proprieta' dell'app
+        private TextBox _titleBox;          // only in the post-it properties
+        private CheckBox _titleBoldCheck;   // bold title (note only)
+        private CheckBox _autoStartCheck;   // only in the app properties
+        private CheckBox _traspPersistCheck;   // only in the app properties
 
         public PropertiesForm(NoteSettings current, string title, Action<NoteSettings> onAccept, bool noteScoped)
         {
             _cur = current.Clone();
             _onAccept = onAccept;
-            // nelle proprieta' dell'app il gruppo trasparenza e' piu' alto per
-            // ospitare la casella "Mantieni la trasparenza al riavvio": tutto
-            // quello che viene dopo scende di 24 pixel. Nelle proprieta' del
-            // post-it (noteScoped) shift resta 0 e il layout non cambia.
+            // in the app properties the transparency group is taller to
+            // host the "Mantieni la trasparenza al riavvio" checkbox: everything
+            // that comes after moves down by 24 pixels. In the post-it
+            // properties (noteScoped) the shift stays 0 and the layout does not change.
             int shift = noteScoped ? 0 : 24;
 
             Text = title;
@@ -968,7 +968,7 @@ namespace PostItNote
             ClientSize = new Size(404, 434 + shift);
             Font = new Font("Segoe UI", 9f);
 
-            // ---- Gruppo Colore ----
+            // ---- Color Group ----
             var gCol = new GroupBox { Text = "Colore del post-it", Location = new Point(12, 8), Size = new Size(380, 92) };
             for (int i = 0; i < Palette.All.Length; i++)
             {
@@ -979,8 +979,8 @@ namespace PostItNote
                 rb.CheckedChanged += (s, e) => UpdatePreview();
                 _colorRadios.Add(rb);
                 gCol.Controls.Add(rb);
-                // il riquadro colorato si puo' cliccare: fa lo stesso lavoro del
-                // pallino, cosi' si sceglie il colore anche senza mirare il radio
+                // the colored square can be clicked: it does the same job as the
+                // radio button, so the color can be chosen without aiming at the radio
                 var swatch = new Panel
                 {
                     Location = new Point(x + 70, y + 2),
@@ -994,7 +994,7 @@ namespace PostItNote
             }
             Controls.Add(gCol);
 
-            // ---- Gruppo Trasparenza ----
+            // ---- Transparency Group ----
             var gTr = new GroupBox { Text = "Trasparenza della finestra", Location = new Point(12, 108), Size = new Size(380, 92 + shift) };
             _track = new TrackBar
             {
@@ -1011,8 +1011,8 @@ namespace PostItNote
             _trackLabel = new Label { Location = new Point(16, 68), Size = new Size(340, 18) };
             gTr.Controls.Add(_track);
             gTr.Controls.Add(_trackLabel);
-            // nelle proprieta' dell'app (non del singolo post-it) la casella
-            // decide se la trasparenza scelta resta valida anche al riavvio
+            // in the app properties (not of the single post-it) the checkbox
+            // decides whether the chosen transparency stays valid also after restart
             if (!noteScoped)
             {
                 _traspPersistCheck = new CheckBox
@@ -1026,14 +1026,14 @@ namespace PostItNote
             }
             Controls.Add(gTr);
 
-            // ---- Riga extra: titolo (per la nota) o avvio automatico (per l'app) ----
+            // ---- Extra row: title (for the note) or auto-start (for the app) ----
             if (noteScoped)
             {
                 Controls.Add(new Label { Text = "Titolo:", Location = new Point(12, 213), AutoSize = true });
                 _titleBox = new TextBox { Location = new Point(60, 210), Size = new Size(238, 23), Text = _cur.Title ?? "" };
                 Controls.Add(_titleBox);
-                // checkbox del grassetto per il titolo:
-                // spenta = titolo normale, accesa = titolo in grassetto
+            // bold checkbox for the title:
+            // off = normal title, on = bold title
                 _titleBoldCheck = new CheckBox
                 {
                     Text = "Grassetto",
@@ -1055,7 +1055,7 @@ namespace PostItNote
                 Controls.Add(_autoStartCheck);
             }
 
-            // ---- Gruppo Carattere ----
+            // ---- Font Group ----
             var gF = new GroupBox { Text = "Carattere del testo", Location = new Point(12, 240 + shift), Size = new Size(380, 148) };
             gF.Controls.Add(new Label { Text = "Nome:", Location = new Point(12, 26), AutoSize = true });
             _familyCombo = new ComboBox
@@ -1105,7 +1105,7 @@ namespace PostItNote
             gF.Controls.Add(_preview);
             Controls.Add(gF);
 
-            // ---- Bottoni ----
+            // ---- Buttons ----
             var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(212, 394 + shift), Size = new Size(85, 26) };
             var cancel = new Button { Text = "Annulla", DialogResult = DialogResult.Cancel, Location = new Point(307, 394 + shift), Size = new Size(85, 26) };
             ok.Click += (s, e) => Accept();
@@ -1165,88 +1165,88 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Il vero e proprio post-it: finestrella senza bordi del colore
-    /// scelto, trascinabile, con un TextBox per gli appunti e un menu
-    /// contestuale con le stesse opzioni della finestra Proprieta.
+    /// The real post-it: borderless little window in the
+    /// chosen color, draggable, with a TextBox for the notes and a
+    /// context menu with the same options as the Properties window.
     /// </summary>
     sealed class StickyNote : Form
     {
         public const int NoteWidth = 260;
-        public const int NoteHeight = 260;   // misura di un biglietto nuovo
+        public const int NoteHeight = 260;   // size of a new note
 
         private const int WM_NCHITTEST = 0x0084;
         private const int WM_NCLBUTTONDBLCLK = 0x00A3;
         private const int WM_CONTEXTMENU = 0x007B;
-        private const int WM_MOVING = 0x0216;    // spostamento in corso (trascinamento)
-        private const int WM_ENTERSIZEMOVE = 0x0231;  // inizio trascinamento bordo/angolo
-        private const int WM_EXITSIZEMOVE = 0x0232;   // fine del trascinamento
+        private const int WM_MOVING = 0x0216;    // move in progress (dragging)
+        private const int WM_ENTERSIZEMOVE = 0x0231;  // start of border/corner drag
+        private const int WM_EXITSIZEMOVE = 0x0232;   // end of the drag
         private const int HTCLIENT = 1;
         private const int HTCAPTION = 2;
         private const int HTRIGHT = 11;
         private const int HTBOTTOM = 15;
         private const int HTBOTTOMRIGHT = 17;
 
-        private const int GRIP = 8; // spessore dei bordi "di ridimensionamento"
-        private const int StripHeight = 18; // altezza della striscia in cima alla nota
-        // finestre "magnetiche": entro questa distanza il lato che si sta
-        // portando vicino a un bordo ci si aggancia (in pixel)
+        private const int GRIP = 8; // thickness of the "resize" borders
+        private const int StripHeight = 18; // height of the strip at the top of the note
+        // "magnetic" windows: within this distance the side being
+        // brought near an edge snaps to it (in pixels)
         private const int SNAP = 14;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct NativeRect { public int Left, Top, Right, Bottom; }
 
-        private readonly NoteSettings _s;   // impostazioni di QUESTO post-it
+        private readonly NoteSettings _s;   // settings of THIS post-it
         private readonly NoteTextBox _text;
         private readonly DragThroughPanel _strip;
         private readonly DragThroughPanel _pad;
-        private ScrollIcon _scroll;          // icona pergamena sulla striscia: arrotola/srotola
-        private bool _rolled;                // true = nota arrotolata (si vede solo la striscia)
+        private ScrollIcon _scroll;          // scroll icon on the strip: rolls/unrolls
+        private bool _rolled;                // true = rolled note (only the strip is visible)
         private bool _layoutReady;
         private bool _scrollUpdateQueued;
         private bool _updatingScrollBars;
         public bool RestoreCompleted { get; private set; }
-        private int _unrollH;                // altezza interna da ripristinare srotolando
-        private Font _titleFont;             // font del titolo disegnato
-        private bool _titleFontBold = false; // grassetto attualmente applicato
+        private int _unrollH;                // inner height to restore when unrolling
+        private Font _titleFont;             // font of the drawn title
+        private bool _titleFontBold = false; // bold currently applied
         private ContextMenuStrip _menu;
-        private ToolStripMenuItem _topItem;   // voce "Sempre in primo piano"
+        private ToolStripMenuItem _topItem;   // "Sempre in primo piano" menu item
 
-        // diagnostica: identificativo univoco della nota e ultimo testo
-        // effettivamente digitato nel box (per confrontarlo con la
-        // fotografia presa al momento del salvataggio)
+        // diagnostics: unique identifier of the note and last text
+        // actually typed in the box (to compare it with the
+        // snapshot taken at save time)
         private static int _nextNoteId = 0;
         public readonly int NoteId;
         private string _lastTyped = "";
-        // copie in memoria del contenuto "ricco" (RTF) e dei link, usate dal
-        // salvataggio: lette mentre il box e' vivo, MAI durante la chiusura
+        // in-memory copies of the "rich" content (RTF) and of the links, used by
+        // the save: read while the box is alive, NEVER during closing
         private string _lastRtf = "";
-        // link presenti nel testo (lista propria: la proprieta Links della
-        // RichTextBox non e' disponibile nelle WinForms di questo sistema)
+        // links present in the text (own list: the Links property of
+        // the RichTextBox is not available in the WinForms of this system)
         private readonly List<NoteLink> _noteLinks = new List<NoteLink>();
-        // true quando il mouse e' sopra un testo linkato (cursore "manina")
+        // true when the mouse is over linked text ("hand" cursor)
         private bool _overLink;
-        // ultima correzione di "aggancio ai bordi" applicata (per non
-        // ingolfare il log ad ogni millimetro di trascinamento)
+        // last "edge snapping" correction applied (to avoid
+        // flooding the log at every millimeter of dragging)
         private int _snapDX, _snapDY;
-        // contenuto ricco da applicare quando la nota viene ripristinata
+        // rich content to apply when the note is restored
         private string _restoreRtf = "";
         private List<NoteLink> _restoreLinks = new List<NoteLink>();
-        // ---------- annullamento / ripristino (CTRL+Z / CTRL+Y) ----------
-        // Stack dell'applicazione: ogni modifica mette da parte lo stato di
-        // prima (il RTF completo, cosi' formattazione e link non si perdono).
-        // Non ci si affida alla memoria interna del box di scrittura, perche'
-        // si svuota da sola quando il testo viene reassegnato (ripristino di
-        // una nota salvata, incolla "secco") e con essa sparisce il CTRL+Z.
+        // ---------- undo / redo (CTRL+Z / CTRL+Y) ----------
+        // Application stack: every change stores the previous
+        // state (the full RTF, so formatting and links are not lost).
+        // The internal memory of the text box is not relied on, because
+        // it empties by itself when the text is reassigned (restoring
+        // a saved note, "bare" paste) and with it CTRL+Z disappears.
         private readonly List<string> _undoStack = new List<string>();
         private readonly List<string> _redoStack = new List<string>();
-        private string _lastState = "";     // RTF dell'ultimo stato consolidato
-        private bool _undoing = false;      // vero mentre un annullamento riassegna il testo
-        private const int UndoLimit = 120;  // quanti passi indietro tenere in memoria
+        private string _lastState = "";     // RTF of the last consolidated state
+        private bool _undoing = false;      // true while an undo reassigns the text
+        private const int UndoLimit = 120;  // how many steps back to keep in memory
         public int LastTypedLength { get { return _lastTyped.Length; } }
 
-        // menu di formattazione del testo selezionato
+        // formatting menu for the selected text
         private ContextMenuStrip _fmtMenu;
-        private ToolStripMenuItem _clipPaste;   // "Incolla" del menu del testo
+        private ToolStripMenuItem _clipPaste;   // "Incolla" of the text menu
         private int _fmtStart, _fmtLen;
         private readonly List<ToolStripMenuItem> _fmtFamilyItems = new List<ToolStripMenuItem>();
         private readonly List<ToolStripMenuItem> _fmtSizeItems = new List<ToolStripMenuItem>();
@@ -1262,7 +1262,7 @@ namespace PostItNote
         {
             _s = data != null ? data.Settings : Settings.Global.Clone();
 
-            // se la posizione salvata non e' piu' sullo schermo, centralizza
+            // if the saved position is no longer on screen, center it
             var wa = Screen.PrimaryScreen.WorkingArea;
             if (!wa.IntersectsWith(new Rectangle(location, new Size(100, 100))))
                 location = new Point(wa.Left + (wa.Width - NoteWidth) / 2,
@@ -1272,8 +1272,8 @@ namespace PostItNote
             StartPosition = FormStartPosition.Manual;
             Location = location;
             ClientSize = new Size(NoteWidth, NoteHeight);
-            // il minimo tiene conto solo della striscia del titolo e di una
-            // riga di scrittura: si pu' stringere la finestra quasi a filo
+            // the minimum takes into account only the title strip and one
+            // line of writing: the window can be shrunk almost flush
             MinimumSize = new Size(140, 44);
             ShowInTaskbar = false;
             Text = "Post-it";
@@ -1289,11 +1289,11 @@ namespace PostItNote
                 ForeColor = Color.FromArgb(60, 50, 20),
                 ScrollBars = RichTextBoxScrollBars.None,
                 DetectUrls = false,
-                HideSelection = false,   // la selezione resta visibile anche col focus altrove
+                HideSelection = false,   // the selection stays visible even when the focus is elsewhere
                 Dock = DockStyle.Fill,
             };
             _text.FormatMenuRequested += ShowFormatMenu;
-            // apertura dei link: CTRL+clic sul testo linkato
+            // opening links: CTRL+click on linked text
             _text.MouseDown += (s, e) =>
             {
                 if (e.Button != MouseButtons.Left || (ModifierKeys & Keys.Control) == 0) return;
@@ -1301,7 +1301,7 @@ namespace PostItNote
                 foreach (var l in _noteLinks)
                     if (idx >= l.Start && idx < l.Start + l.Len) { OpenLink(l.Url); return; }
             };
-            // sul testo linkato il cursore diventa una "manina"
+            // over linked text the cursor becomes a "hand"
             _text.MouseMove += (s, e) =>
             {
                 int idx = _text.GetCharIndexFromPosition(e.Location);
@@ -1317,29 +1317,29 @@ namespace PostItNote
             };
             _pad.Controls.Add(_text);
 
-            // striscia superiore (parte "adesiva"): il titolo viene DISEGNATO
-            // (nessun controllo figlio), cosi' tutta la striscia resta
-            // utilizzabile per trascinare la finestra
+            // top strip ("adhesive" part): the title is DRAWN
+            // (no child control), so the whole strip stays
+            // usable for dragging the window
             _strip = new DragThroughPanel { Dock = DockStyle.Top, Height = StripHeight };
             _strip.Paint += (s, e) =>
             {
                 string t = _s.Title ?? "";
                 if (t.Length == 0) return;
-                // il titolo resta centrato ma lascia libero lo spazio dell'icona
+                // the title stays centered but leaves the icon space free
                 Rectangle tr = new Rectangle(20, 0, Math.Max(0, _strip.Width - 20), _strip.Height);
                 TextRenderer.DrawText(e.Graphics, t, TitleFont(), tr,
                                       Color.FromArgb(60, 50, 20),
                                       TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                                       TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             };
-            // IL TITOLO VA RIDISEGNATO OGNI VOLTA CHE CAMBIA LA LARGHEZZA:
-            // il titolo e' disegnato (non e' un controllo), quindi senza
-            // questa invalidazione i pixel vecchi restavano al posto di
-            // prima e il testo sembrava "fermo" invece di ricentrarsi.
+            // THE TITLE MUST BE REDRAWN EVERY TIME THE WIDTH CHANGES:
+            // the title is drawn (it is not a control), so without
+            // this invalidation the old pixels stayed in place
+            // and the text seemed "frozen" instead of re-centering.
             _strip.SizeChanged += (s, e) => _strip.Invalidate();
 
-            // icona "pergamena" in alto a sinistra sulla striscia: cliccandola
-            // il post-it si arrotola (resta visibile solo la striscia) o si srotola
+            // "scroll" icon at the top left on the strip: clicking it
+            // the post-it rolls up (only the strip stays visible) or unrolls
             _scroll = new ScrollIcon();
             _scroll.Location = new Point(2, 1);
             _scroll.Click += (s, e) => ToggleRoll();
@@ -1348,37 +1348,37 @@ namespace PostItNote
             Controls.Add(_pad);
             Controls.Add(_strip);
 
-            // ripristino di dimensione e testo di una nota salvata
+            // restoring size and text of a saved note
             if (data != null)
             {
                 ClientSize = new Size(Math.Max(data.Width, MinimumSize.Width),
                                       Math.Max(data.Height, MinimumSize.Height));
-                // Conserva il testo semplice anche se il ripristino RTF fallisce.
+                // Keeps the plain text even if the RTF restore fails.
                 _text.Text = data.Text ?? "";
                 _restoreRtf = data.Rtf ?? "";
                 _restoreLinks = data.Links ?? new List<NoteLink>();
             }
-            // la copia in memoria del testo parte da quello ripristinato
-            // (l'handler di TextChanged verra' agganciato dopo)
+            // the in-memory copy of the text starts from the restored one
+            // (the TextChanged handler will be hooked up after)
             _lastTyped = _text.Text;
 
-            // bordo sottile attorno al biglietto
+            // thin border around the note
             Paint += (s, e) =>
             {
                 using (var pen = new Pen(_s.Color.Border))
                     e.Graphics.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
             };
 
-            // la nota partecipa al registro delle finestre aperte
+            // the note takes part in the registry of open windows
             NoteId = ++_nextNoteId;
-            // v1.16.7: conservare le dimensioni piene finche' RichEdit e' creato.
-            // Lo stato arrotolato verra' applicato solo al termine di Load.
-            // l'aggancio al desktop e il marchio "strumento" vanno rifatti ogni
-            // volta che la finestra viene creata (Windows la ricrea anche da
-            // sola, ad esempio al logoff)
+            // v1.16.7: keep the full dimensions until RichEdit is created.
+            // The rolled state will be applied only at the end of Load.
+            // the desktop attachment and the "tool" mark must be redone every
+            // time the window is created (Windows recreates it also
+            // by itself, for example at logoff)
             HandleCreated += (s, e) =>
             {
-                if (!_layoutReady) return; // il primo aggancio avviene in Shown
+                if (!_layoutReady) return; // the first attachment happens in Shown
                 try { BeginInvoke((Action)(() => {
                     if (IsDisposed || !IsHandleCreated) return;
                     Desktops.MakeToolWindow(Handle, true);
@@ -1386,9 +1386,9 @@ namespace PostItNote
                 })); }
                 catch (Exception ex) { Store.LogException("aggancio desktop", ex); }
             };
-            // quando il biglietto viene mostrato Windows rimette il proprio
-            // "proprietario" nascosto dietro la finestra: l'aggancio al desktop
-            // va rifatto qui, altrimenti vale solo per i biglietti nuovi
+            // when the note is shown Windows puts its own
+            // hidden "owner" back behind the window: the desktop attachment
+            // must be redone here, otherwise it is valid only for new notes
             Shown += (s, e) =>
             {
                 _layoutReady = true;
@@ -1399,32 +1399,32 @@ namespace PostItNote
             Store.Dbg((data != null ? "creata nota#" + NoteId + " DA FILE textlen=" + data.Text.Length + " [" + Store.Snip(data.Text) + "]"
                                     : "creata nota#" + NoteId + " NUOVA"));
 
-            // quando il post-it si chiude, esce dal registro e il file
-            // delle note viene aggiornato (una nota chiusa non viene
-            // ripristinata al prossimo avvio)
+            // when the post-it closes, it leaves the registry and the
+            // notes file is updated (a closed note is not
+            // restored at the next startup)
             FormClosed += (s, e) =>
             {
-                // se e' l'app che sta chiudendo (Esci, logoff, spegnimento) la
-                // nota RESTE nel file: la chiusura della finestra non e' una
-                // volonta' dell'utente e il biglietto deve ritrovarsi
-                // al prossimo avvio
+                // if the app is the one closing (Esci, logoff, shutdown) the
+                // note STAYS in the file: the closing of the window is not
+                // a user intent and the note must be found
+                // again at the next startup
                 if (Store.Exiting) { Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file"); return; }
                 Store.Dbg("nota#" + NoteId + " chiusa: rimossa dal registro");
-                // il contenuto della nota che l'utente ha chiuso passa nello
-                // storico (notes_cestino.xml): si potra' ancora riaprire dalla
-                // voce "Note cancellate" del menu della tray bar
+                // the content of the note the user closed goes into the
+                // history (notes_cestino.xml): it can still be reopened from the
+                // "Note cancellate" item of the tray bar menu
                 Store.NoteClosed(Snapshot());
 
                 Store.OpenNotes.Remove(this);
                 Store.SaveAll();
             };
 
-            // salvataggio automatico (con mezzo secondo di calma) a ogni
-            // modifica del testo, posizione o dimensione: le note non si
-            // perdono nemmeno con spegnimenti bruschi
+            // automatic save (with half a second of calm) on every
+            // change of text, position or size: the notes are not
+            // lost even with abrupt shutdowns
             _text.TextChanged += (s, e) =>
             {
-                // La ricreazione dell'handle non e' una modifica dell'utente.
+                // The handle recreation is not a user change.
                 if (_updatingScrollBars) return;
                 PushUndo();
                 CaptureState();
@@ -1433,15 +1433,15 @@ namespace PostItNote
                 Store.Schedule();
             };
 
-            // il contenuto ricco (RTF + link) si puo' applicare solo quando il
-            // controllo e' stato creato: lo facciamo all'evento Load.
-            // Subito dopo il post-it "si stringe" al testo ripristinato, se
-            // l'adattamento automatico e' attivo (come quando si scrive).
+            // the rich content (RTF + links) can be applied only when the
+            // control has been created: we do it at the Load event.
+            // Right after, the post-it "shrinks" to the restored text, if
+            // the automatic fitting is on (like when typing).
             Load += (s, e) =>
             {
                 RestoreRich();
-                // lo stack dell'annullamento parte pulito dallo stato ripristinato:
-                // il primo CTRL+Z torna al testo con cui la nota si e' aperta
+                // the undo stack starts clean from the restored state:
+                // the first CTRL+Z goes back to the text the note opened with
                 _undoStack.Clear();
                 _redoStack.Clear();
                 try { _lastState = _text.Rtf; } catch { _lastState = ""; }
@@ -1452,45 +1452,45 @@ namespace PostItNote
             };
             Move += (s, e) => Store.Schedule();
             Resize += (s, e) => { Store.Schedule(); _strip.Invalidate(); };
-            // se cambia la LARGHEZZA il testo si spezza in righe diverse:
-            // la finestra si riadatta all'altezza che serve davvero
-            // (cresce se serve, si stringe se le righe sono meno).
-            // Si considera solo la larghezza, cosi' un ridimensionamento
-            // verticale fatto a mano non viene "rispinto" verso il basso.
+            // if the WIDTH changes the text breaks into different lines:
+            // the window readjusts to the height really needed
+            // (grows if needed, shrinks if there are fewer lines).
+            // Only the width is considered, so a manual
+            // vertical resize is not "pushed" downward.
             _lastTextWidth = _text.ClientSize.Width;
             _text.ClientSizeChanged += (s, e) =>
             {
                 int w = _text.ClientSize.Width;
                 if (w == _lastTextWidth)
                 {
-                    // sola variazione di altezza: la barra verticale puo' servire
-                    // (finestra rimpicciolita a mano sopra il testo scritto)
+            // only height variation: the vertical bar may be needed
+            // (window shrunk by hand over the written text)
                     UpdateScrollBars();
                     return;
                 }
                 _lastTextWidth = w;
-                // l'altezza va adeguata DOPO che il ridimensionamento in
-                // corso e' terminato: farla adesso verrebbe annullata
-                // dall'assegnazione della nuova larghezza in corso
+            // the height must be adjusted AFTER the resize in
+            // progress has ended: doing it now would be undone
+            // by the assignment of the new width in progress
                 try
                 {
                     if (IsHandleCreated) BeginInvoke((Action)(() => AutoFitHeight()));
                     else AutoFitHeight();
                 }
-                catch { }   // finestra in chiusura: niente adeguamento
+                catch { }   // window closing: no adjustment
             };
 
-            // la scrittura non deve mai dipendere da chi ha il focus:
-            // quando il post-it viene attivato, o quando si clicca in un
-            // punto qualunque del biglietto (striscia, bordo, sfondo),
-            // il posto delle giuste e' il box di testo
+            // typing must never depend on who has the focus:
+            // when the post-it is activated, or when clicking anywhere
+            // on the note (strip, border, background),
+            // the right place is the text box
             Activated += (s, e) => { if (!_rolled && !ContainsFocus && _text.CanFocus) _text.Focus(); };
             MouseDown += NoteClickFocus;
             _pad.MouseDown += NoteClickFocus;
             _strip.MouseDown += NoteClickFocus;
             FormClosing += (s, e) =>
             {
-                // avviso di logoff/spegnimento di Windows: salva subito
+            // Windows logoff/shutdown notification: saves right away
                 if (e.CloseReason == CloseReason.WindowsShutDown) Store.SaveAll();
             };
 
@@ -1504,13 +1504,13 @@ namespace PostItNote
             if (_text.CanFocus) _text.Focus();
         }
 
-        /// <summary>Imposta il testo della nota (usato anche dalla prova automatica).</summary>
+        /// <summary>Sets the note text (also used by the automatic test).</summary>
         public void SetText(string t) { _text.Text = t ?? ""; }
 
         /// <summary>
-        /// Incolla nel box esattamente come farebbe CTRL+V (usato dalle prove):
-        /// a differenza di SetText lascia il cursore in fondo, e questo fa
-        /// scorrere il box di scrittura.
+        /// Pastes into the box exactly like CTRL+V would (used by the tests):
+        /// unlike SetText it leaves the cursor at the end, and this makes
+        /// the text box scroll.
         /// </summary>
         public void TestPaste(string t)
         {
@@ -1523,7 +1523,7 @@ namespace PostItNote
                       " boxH=" + _text.ClientSize.Height + " finestra=" + ClientSize.Height);
         }
 
-        /// <summary>Riga di diagnostica per le prove automatiche.</summary>
+        /// <summary>Diagnostic line for the automatic tests.</summary>
         public void Diag(string tag)
         {
             int last = _text.GetLineFromCharIndex(Math.Max(0, _text.TextLength - 1));
@@ -1534,7 +1534,7 @@ namespace PostItNote
                       " font=" + _text.Font.Name + " " + _text.Font.SizeInPoints + "pt");
         }
 
-        /// <summary>Imposta il titolo del post-it e il grassetto del titolo.</summary>
+        /// <summary>Sets the post-it title and the title bold.</summary>
         public void SetTitle(string title, bool bold)
         {
             _s.Title = title ?? "";
@@ -1543,26 +1543,26 @@ namespace PostItNote
             Store.Schedule();
         }
 
-        // ---------- altezza della finestra e testo scritto ----------
+        // ---------- window height and written text ----------
 
-        private bool _fitting; // guardia anti-ricorsione (crescita <-> ridisegno)
-        private int _lastTextWidth = -1; // larghezza del box vista l'ultima volta
-        // vero mentre l'utente sta trascinando un bordo o un angolo: durante il
-        // trascinamento l'altezza voluta dall'utente non viene "risucchiata"
-        // dall'adattamento automatico, che dopo il rilascio interviene solo
-        // per far posto al testo che non entrerebbe
+        private bool _fitting; // anti-recursion guard (growth <-> redraw)
+        private int _lastTextWidth = -1; // box width seen last time
+        // true while the user is dragging a border or a corner: during the
+        // drag the height wanted by the user is not "sucked back"
+        // by the automatic fitting, which after the release intervenes only
+        // to make room for text that would not fit
         private bool _userSizing = false;
 
-        // spazio sotto l'ultima riga scritta: pochissimi pixel, cosi' la
-        // finestra finisce a filo della scrittura senza riga vuota in fondo
+        // space below the last written line: very few pixels, so the
+        // window ends flush with the writing without an empty line at the bottom
         private const int FitPad = 2;
-        // sotto questa differenza l'altezza non viene toccata (anti "rimbalzo")
+        // below this difference the height is not touched (anti "bounce")
         private const int FitDead = 3;
 
-        /// <summary>Y dell'inizio della riga N-esima (righe "visuali", gia'
-        /// spezzate in base alla larghezza della finestra). Il valore puo'
-        /// essere negativo: con il box scrollato in basso la riga 0 sta sopra
-        /// la finestra. int.MinValue = riga che il box non sa localizzare.</summary>
+        /// <summary>Y of the start of the N-th line ("visual" lines, already
+        /// broken according to the window width). The value can be
+        /// negative: with the box scrolled down, line 0 is above
+        /// the window. int.MinValue = line the box cannot locate.</summary>
         private int YOfLine(int line)
         {
             int idx = _text.GetFirstCharIndexFromLine(line);
@@ -1570,15 +1570,15 @@ namespace PostItNote
             return _text.GetPositionFromCharIndex(idx).Y;
         }
 
-        /// <summary>Inizio della riga dopo: TextLength se non esiste.</summary>
+        /// <summary>Start of the line after: TextLength if it does not exist.</summary>
         private int NextLineStart(int line)
         {
             int idx = _text.GetFirstCharIndexFromLine(line + 1);
             return idx < 0 ? _text.TextLength : idx;
         }
 
-        /// <summary>Una riga e' "vuota" se non ha lettere: spazi, tabulazioni e
-        /// a-capo non contano, quindi non allungano la finestra.</summary>
+        /// <summary>A line is "empty" if it has no letters: spaces, tabs and
+        /// newlines do not count, so they do not lengthen the window.</summary>
         private static bool Blank(string t, int start, int end)
         {
             for (int i = start; i < end; i++)
@@ -1590,18 +1590,18 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Altezza in pixel delle righe di testo davvero scritte. Le righe
-        /// vuote in fondo NON contano: la finestra deve chiudersi a filo
-        /// dell'ultima riga che ha lettere.
-        /// ATTENZIONE: le coordinate restituite da GetPositionFromCharIndex
-        /// sono relative alla VISTA del box, non al documento. Dopo un incolla
-        /// il box e' gia' scrollato in fondo (il cursore e' alla fine), quindi
-        /// la riga 0 risulta molto sopra, a Y negativa, e l'ultima riga e'
-        /// sempre in fondo alla finestra: di solito si porta Y a 0 e la misura
-        /// viene uguale all'altezza che il box ha gia', per questo il post-it
-        /// non cresceva mai con un testo lungo incollato. Qui si misura la
-        /// DIFFERENZA tra l'ultima riga e la riga 0, che non dipende dallo
-        /// scorrimento.
+        /// Height in pixels of the text lines really written. The empty lines
+        /// at the bottom do NOT count: the window must close flush
+        /// with the last line that has letters.
+        /// ATTENTION: the coordinates returned by GetPositionFromCharIndex
+        /// are relative to the VIEW of the box, not to the document. After a paste
+        /// the box is already scrolled to the bottom (the cursor is at the end), so
+        /// line 0 results far above, at negative Y, and the last line is
+        /// always at the bottom of the window: usually Y is brought to 0 and the measure
+        /// comes out equal to the height the box already has, which is why the post-it
+        /// never grew with a long pasted text. Here the DIFFERENCE between the last
+        /// line and line 0 is measured, which does not depend on the
+        /// scrolling.
         /// </summary>
         private int NeededTextHeight()
         {
@@ -1611,21 +1611,21 @@ namespace PostItNote
                 if (len == 0) return _text.Font.Height + FitPad;
                 string t = _text.Text;
 
-                int lastAny = _text.GetLineFromCharIndex(len - 1);  // ultima riga in assoluto
+                int lastAny = _text.GetLineFromCharIndex(len - 1);  // last line in absolute terms
                 int last = lastAny;
                 while (last > 0 &&
                        Blank(t, Math.Max(0, _text.GetFirstCharIndexFromLine(last)),
                                   Math.Min(len, NextLineStart(last))))
-                    last--;                          // a-capo di troppo in fondo
+                    last--;                          // extra newline at the end
 
-                int top = YOfLine(0);                // ancora: inizio del documento
+                int top = YOfLine(0);                // still: start of the document
                 if (top == int.MinValue) top = 0;
 
                 int bottom;
                 if (last < lastAny)
                 {
-                    // sotto la riga che ci interessa ne segue gia' una (vuota):
-                    // il suo inizio e' il fondo esatto della nostra
+            // below the line we care about another one (empty) already follows:
+            // its start is the exact bottom of ours
                     bottom = YOfLine(last + 1);
                     if (bottom == int.MinValue) bottom = YOfLine(last);
                 }
@@ -1639,12 +1639,12 @@ namespace PostItNote
                         int y = YOfLine(last);
                         if (prev != int.MinValue && y > prev) lineH = Math.Max(lineH, y - prev);
                     }
-                    // riga con caratteri piu' grandi del solito: piu' alta
+                // line with characters larger than usual: taller
                     int start = Math.Max(0, _text.GetFirstCharIndexFromLine(last));
                     int end = Math.Min(len, NextLineStart(last));
                     string s = t.Substring(start, Math.Max(1, end - start));
                     lineH = Math.Max(lineH, TextRenderer.MeasureText(s, _text.Font).Height);
-                    lineH = Math.Max(lineH, RunHeightAt(start));   // carattere ingrandito a fine testo
+                    lineH = Math.Max(lineH, RunHeightAt(start));   // enlarged character at the end of the text
                     bottom += lineH;
                 }
 
@@ -1655,9 +1655,9 @@ namespace PostItNote
             catch { return _text.ClientSize.Height; }
         }
 
-        /// <summary>Altezza del "banco" del carattere alla posizione data: un
-        /// pezzo di testo ingrandito (menu "Misura") occupa piu' spazio del
-        /// carattere di base della nota.</summary>
+        /// <summary>Height of the font "bench" at the given position: an
+        /// enlarged piece of text ("Misura" menu) takes more space than
+        /// the base font of the note.</summary>
         private int RunHeightAt(int idx)
         {
             if (idx < 0 || idx >= _text.TextLength || !_text.IsHandleCreated) return 0;
@@ -1673,7 +1673,7 @@ namespace PostItNote
         }
 
 
-        /// <summary>Cambia l'altezza interna, restando entro lo schermo.</summary>
+        /// <summary>Changes the inner height, staying within the screen.</summary>
         private void SetClientHeight(int h)
         {
             var wa = Screen.FromControl(this).WorkingArea;
@@ -1681,31 +1681,31 @@ namespace PostItNote
             if (ClientSize.Height == h) return;
             int old = ClientSize.Height;
             ClientSize = new Size(ClientSize.Width, h);
-            // se il bordo inferiore finirebbe fuori dallo schermo, solleva la finestra
+            // if the bottom edge would end up off screen, lift the window
             if (Top + Height > wa.Bottom) Top = Math.Max(wa.Top, wa.Bottom - Height);
             Store.Dbg("nota#" + NoteId + " altezza " + old + " -> " + ClientSize.Height);
         }
 
         /// <summary>
-        /// Arrotola il post-it: resta visibile solo la striscia del titolo,
-        /// come una pergamena che si arrotola su se stessa. Cliccando di nuovo
-        /// l'icona la nota si srotola e torna alle sue dimensioni originali.
+        /// Rolls the post-it up: only the title strip stays visible,
+        /// like a scroll rolling up on itself. Clicking the
+        /// icon again the note unrolls and goes back to its original size.
         /// </summary>
         private void ToggleRoll()
         {
             if (!_rolled)
             {
-                _unrollH = ClientSize.Height;               // memoria di "com'era"
+                _unrollH = ClientSize.Height;               // memory of "how it was"
                 _rolled = true;
                 _pad.Visible = false;
                 MinimumSize = new Size(MinimumSize.Width, _strip.Height);
-                SetClientHeight(_strip.Height);             // si arrotola alla striscia
+                SetClientHeight(_strip.Height);             // rolls up to the strip
             }
             else
             {
-                // Non riattivare layout/scrollbar finche' l'area non e' positiva.
+            // Do not reactivate layout/scrollbar until the area is positive.
                 MinimumSize = new Size(140, 44);
-                SetClientHeight(_unrollH);                  // torna come prima
+                SetClientHeight(_unrollH);                  // goes back as before
                 _pad.Visible = true;
                 _rolled = false;
                 UpdateScrollBars();
@@ -1716,25 +1716,25 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Auto-dimensionamento verticale: il post-it cresce quando il testo
-        /// scritto non ci sta e si stringe quando il testo si accorcia, sempre
-        /// a filo dell'ultima riga "piena". Vale anche quando cambia la
-        /// larghezza (il testo si spezza in righe diverse) e quando si incolla
-        /// un testo lungo. Si puo' disattivare dal menu del singolo post-it.
+        /// Vertical auto-sizing: the post-it grows when the written text
+        /// does not fit and shrinks when the text gets shorter, always
+        /// flush with the last "full" line. It also applies when the
+        /// width changes (the text breaks into different lines) and when a
+        /// long text is pasted. It can be turned off from the single post-it menu.
         /// </summary>
         private void AutoFitHeight() { AutoFitHeight(true); }
 
         /// <summary>
-        /// Come sopra; con mayShrink = false la finestra viene solo allargata
-        /// se il testo non c'entra (dopo un ridimensionamento fatto a mano).
+        /// Like above; with mayShrink = false the window is only widened
+        /// if the text does not fit (after a manual resize).
         /// </summary>
         private void AutoFitHeight(bool mayShrink)
         {
             if (_rolled || !_layoutReady || IsDisposed || Disposing) return;
             if (_fitting || _updatingScrollBars || !_text.IsHandleCreated) return;
-            if (_userSizing) return;              // non contrastiamo il trascinamento in corso
-            if (!_s.AutoFit)                      // su questo post-it l'adattamento e' spento:
-            {                                     // la barra verticale, pero', serve comunque
+            if (_userSizing) return;              // we do not fight the drag in progress
+            if (!_s.AutoFit)                      // on this post-it the fitting is off:
+            {                                     // the vertical bar, however, is still needed
                 UpdateScrollBars();
                 return;
             }
@@ -1750,29 +1750,29 @@ namespace PostItNote
                     {
                         SetClientHeight(ClientSize.Height + (need - have));
                         grew = true;
-                        continue;                     // poi verifichiamo il risultato
+                        continue;                     // then we check the result
                     }
-                    if (!mayShrink) break;            // dopo un resize manuale: solo crescita
+                    if (!mayShrink) break;            // after a manual resize: growth only
                     int slack = have - need;
-                    if (slack < FitDead) break;       // differenza irrilevante
+                    if (slack < FitDead) break;       // negligible difference
                     SetClientHeight(ClientSize.Height - slack);
-                    // una sola riduzione per volta, poi si ricontrolla
+                    // only one reduction at a time, then re-check
                 }
             }
             finally { _fitting = false; }
             if (grew) ShowTextStart();
-            UpdateScrollBars();   // se il testo non entra lo stesso: barra verticale
+            UpdateScrollBars();   // if the text still does not fit: vertical bar
         }
 
-        // ---------- barra di scorrimento verticale ----------
+        // ---------- vertical scrollbar ----------
 
         /// <summary>
-        /// Fa comparire la barra verticale del box di scrittura SOLO quando il
-        /// testo non c'entra nell'altezza disponibile: succede con l'adattamento
-        /// automatico spento (il biglietto resta della sua taglia) e quando il
-        /// testo e' piu' alto dello schermo, perche' la finestra non puo'
-        /// crescere oltre il bordo. Senza barra una parte della scrittura
-        /// resterebbe nascosta in fondo e l'utente non la rivedrebbe.
+        /// Makes the vertical bar of the text box appear ONLY when the
+        /// text does not fit in the available height: it happens with the
+        /// automatic fitting off (the note keeps its size) and when the
+        /// text is taller than the screen, because the window cannot
+        /// grow beyond the edge. Without the bar part of the writing
+        /// would stay hidden at the bottom and the user would not see it again.
         /// </summary>
         private bool CanUpdateScrollBars()
         {
@@ -1783,8 +1783,8 @@ namespace PostItNote
 
         private void UpdateScrollBars()
         {
-            // ScrollBars puo' ricreare l'handle RichEdit: mai dentro il layout
-            // o la creazione della finestra, ne' per una nota arrotolata.
+            // ScrollBars can recreate the RichEdit handle: never inside the layout
+            // or the window creation, nor for a rolled note.
             if (!CanUpdateScrollBars() || _scrollUpdateQueued || _updatingScrollBars) return;
             _scrollUpdateQueued = true;
             try { BeginInvoke((Action)(() => {
@@ -1820,8 +1820,8 @@ namespace PostItNote
                       ": servono=" + need + " boxH=" + have + " finestra=" + ClientSize.Height);
         }
 
-        // EM_GETSCROLLPOS / EM_SETSCROLLPOS della RichEdit: dicono (e comandano)
-        // quanto il testo e' fatto scorrere dentro il box
+        // EM_GETSCROLLPOS / EM_SETSCROLLPOS of the RichEdit: they say (and command)
+        // how much the text is scrolled inside the box
         private const int EM_GETSCROLLPOS = 0x04DE;
         private const int EM_SETSCROLLPOS = 0x04DF;
         private struct ScrollPos { public int x, y; }
@@ -1830,7 +1830,7 @@ namespace PostItNote
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
 
-        /// <summary>Quanto e' scorrso il box di scrittura (0 = in cima).</summary>
+        /// <summary>How much the text box is scrolled (0 = at the top).</summary>
         private int ScrollY()
         {
             if (!_text.IsHandleCreated) return 0;
@@ -1844,10 +1844,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Dopo un incolla il box e' fatto scorrere fino al cursore, quindi si
-        /// vedrebbe solo la fine del testo anche quando la finestra e' cresciuta
-        /// a sufficienza: se adesso tutto il testo c'entra, la vista torna in
-        /// cima da sola.
+        /// After a paste the box is scrolled to the cursor, so only the end
+        /// of the text would be seen even when the window has grown
+        /// enough: if now all the text fits, the view goes back
+        /// to the top by itself.
         /// </summary>
         private void ShowTextStart()
         {
@@ -1855,8 +1855,8 @@ namespace PostItNote
             {
                 if (!_text.IsHandleCreated) return;
                 if (ScrollY() == 0) return;
-                if (NeededTextHeight() > _text.ClientSize.Height + FitDead) return;  // non c'entra tutto
-                ScrollPos p = new ScrollPos();        // (0,0) = testo in cima
+                if (NeededTextHeight() > _text.ClientSize.Height + FitDead) return;  // not everything fits
+                ScrollPos p = new ScrollPos();        // (0,0) = text at the top
                 SendMessage(_text.Handle, EM_SETSCROLLPOS, IntPtr.Zero, ref p);
                 Store.Dbg("nota#" + NoteId + " vista riportata in cima");
             }
@@ -1864,8 +1864,8 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Adatta subito l'altezza del post-it all'ultima riga di testo
-        /// (utile quando l'adattamento automatico e' disattivato).
+        /// Immediately fits the post-it height to the last line of text
+        /// (useful when the automatic fitting is off).
         /// </summary>
         public void FitHeightToText()
         {
@@ -1888,14 +1888,14 @@ namespace PostItNote
             Store.Schedule();
         }
 
-        /// <summary>true se su questo post-it l'altezza segue il testo da sola.</summary>
+        /// <summary>true if on this post-it the height follows the text by itself.</summary>
         public bool FitsAutomatically { get { return _s.AutoFit; } }
 
         /// <summary>
-        /// Rimette il biglietto esattamente al centro dello schermo in cui si
-        /// trova (area di lavoro, quindi senza taskbar): serve subito dopo la
-        /// creazione, perche' l'adattamento automatico toglie l'altezza di
-        /// troppo e la finestra resterebbe spostata piu' in alto.
+        /// Puts the note exactly back at the center of the screen where it
+        /// is (work area, so without the taskbar): needed right after
+        /// creation, because the automatic fitting removes too much height
+        /// and the window would stay shifted higher up.
         /// </summary>
         public void CenterOnScreen()
         {
@@ -1908,7 +1908,7 @@ namespace PostItNote
             Store.Dbg("nota#" + NoteId + " centrata: " + Left + "," + Top + " " + Width + "x" + Height);
         }
 
-        /// <summary>Font della striscia del titolo: normale o grassetto.</summary>
+        /// <summary>Font of the title strip: normal or bold.</summary>
         private Font TitleFont()
         {
             if (_titleFont == null || _titleFontBold != _s.TitleBold)
@@ -1921,7 +1921,7 @@ namespace PostItNote
             return _titleFont;
         }
 
-        /// <summary>Prova automatica: formatta e linka, come dal menu del testo selezionato.</summary>
+        /// <summary>Automatic test: formats and links, like from the selected-text menu.</summary>
         public void TestFormat()
         {
             int len = Math.Min(5, _text.TextLength);
@@ -1937,7 +1937,7 @@ namespace PostItNote
         {
             _menu = new ContextMenuStrip();
 
-            // --- Proprieta di questo post-it (titolo, colore, trasparenze, carattere) ---
+            // --- Properties of this post-it (title, color, transparencies, font) ---
             var props = new ToolStripMenuItem("Proprieta...");
             props.Click += (s, e) =>
             {
@@ -1949,7 +1949,7 @@ namespace PostItNote
             };
             _menu.Items.Add(props);
 
-            // --- Adattamento automatico dell'altezza al testo scritto ---
+            // --- Automatic fitting of the height to the written text ---
             var fitAuto = new ToolStripMenuItem("Adatta altezza automaticamente")
             {
                 CheckOnClick = true,
@@ -1960,18 +1960,18 @@ namespace PostItNote
                 _s.AutoFit = fitAuto.Checked;
                 Store.Dbg("nota#" + NoteId + " adattamento automatico = " + _s.AutoFit);
                 if (_s.AutoFit) FitHeightToText();
-                else { Store.Schedule(); UpdateScrollBars(); }   // la barra prende il suo posto
+                else { Store.Schedule(); UpdateScrollBars(); }   // the bar takes its place
             };
             _menu.Items.Add(fitAuto);
 
-            // stringe (o allunga) la finestra fino all'ultima riga di testo
+            // shrinks (or lengthens) the window to the last line of text
             _menu.Items.Add(new ToolStripMenuItem("Adatta altezza al testo", null,
                                                   (s, e) => FitHeightToText()));
 
             _menu.Items.Add(new ToolStripSeparator());
 
-            // --- sempre in primo piano: il post-it non viene coperto da
-            //     nessuna altra finestra (menu col tasto destro) ---
+            // --- always on top: the post-it is not covered by
+            //     any other window (menu with the right button) ---
             _topItem = new ToolStripMenuItem("Sempre in primo piano")
             {
                 CheckOnClick = true,
@@ -1992,9 +1992,9 @@ namespace PostItNote
             _pad.BackColor = _s.Color.Back;
             _text.BackColor = _s.Color.Back;
             _text.ForeColor = Color.FromArgb(60, 50, 20);
-            // il font "di base" si applica solo se e' cambiato DAVVERO:
-            // riassegnarlo cancellerebbe i formati delle singole parole
-            // (font, misura, colori scelti col menu del testo selezionato)
+            // the "base" font is applied only if it has REALLY changed:
+            // reassigning it would erase the formats of the single words
+            // (font, size, colors chosen with the selected-text menu)
             var fnt = _s.BuildFont();
             if (_appliedFont == null || _appliedFont.Name != fnt.Name ||
                 _appliedFont.Size != fnt.Size || _appliedFont.Style != fnt.Style)
@@ -2007,13 +2007,13 @@ namespace PostItNote
             Text = string.IsNullOrEmpty(_s.Title) ? "Post-it" : _s.Title;
             Opacity = _s.Opacity;
             ApplyTopMost();
-            UpdateScrollBars();   // un carattere piu' grande puo' non entrare
-            Invalidate(); // ridisegna il bordo col nuovo colore
+            UpdateScrollBars();   // a larger font may not fit
+            Invalidate(); // redraws the border with the new color
         }
 
         /// <summary>
-        /// Prova automatica: scrive nel log le voci del menu col tasto destro e
-        /// simula il clic sulla voce "Sempre in primo piano".
+        /// Automatic test: writes in the log the items of the right-button menu and
+        /// simulates the click on the "Sempre in primo piano" item.
         /// </summary>
         public void TestMenu()
         {
@@ -2022,17 +2022,17 @@ namespace PostItNote
             Store.Dbg("nota#" + NoteId + " menu tasto destro: " + string.Join(" | ", names));
             Store.Dbg("nota#" + NoteId + " voce primo piano presente=" + (_topItem != null) +
                       " spuntata=" + _topItem.Checked);
-            _topItem.PerformClick();       // come il clic dell'utente sulla voce
+            _topItem.PerformClick();       // like the user's click on the item
             Store.Dbg("nota#" + NoteId + " dopo il clic: spuntata=" + _topItem.Checked +
                       " TopMost=" + TopMost);
-            _topItem.PerformClick();       // secondo clic: si spegne di nuovo
+            _topItem.PerformClick();       // second click: turns it off again
             Store.Dbg("nota#" + NoteId + " dopo il secondo clic: spuntata=" + _topItem.Checked +
                       " TopMost=" + TopMost);
         }
 
         /// <summary>
-        /// Accende/spegne il "sempre in primo piano" di questo post-it
-        /// (la stessa cosa che fa la voce del menu col tasto destro).
+        /// Turns "always on top" of this post-it on/off
+        /// (the same thing the right-button menu item does).
         /// </summary>
         public void SetOnTop(bool on)
         {
@@ -2044,27 +2044,27 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Applica la scelta "sempre in primo piano": con l'opzione attiva il
-        /// post-it sta sopra le altre finestre, con l'opzione spenta torna una
-        /// finestra normale (si pu' coprire e ci si pu' cliccare sotto).
+        /// Applies the "always on top" choice: with the option on the
+        /// post-it stays above the other windows, with the option off it goes
+        /// back to a normal window (it can be covered and clicked under).
         /// </summary>
         private void ApplyTopMost()
         {
-            if (TopMost == _s.OnTop) return;   // niente da cambiare
+            if (TopMost == _s.OnTop) return;   // nothing to change
             bool hadFocus = ContainsFocus;
             TopMost = _s.OnTop;
-            // cambiando "primo piano" Windows riordina le finestre: se il
-            // box di scrittura aveva il posto delle giuste se lo riprende
+            // changing "topmost" makes Windows reorder the windows: if the
+            // text box had the right place it takes it back
             if (hadFocus && _text.CanFocus) _text.Focus();
             Store.Dbg("nota#" + NoteId + " primo piano applicato (TopMost=" + TopMost + ")");
         }
 
         /// <summary>
-        /// I biglietti nascono gia' marcati come finestre "strumento": cosi'
-        /// Windows non li mette nella barra delle applicazioni, non li elenca
-        /// tra le finestre aperte di ALT+TAB e non li mostra nella schermata
-        /// dei desktop virtuali (WIN+TAB), neanche quando sono attaccati al
-        /// desktop per comparire su tutti.
+        /// The notes are born already marked as "tool" windows: so
+        /// Windows does not put them in the taskbar, does not list
+        /// them among the open windows of ALT+TAB and does not show them in the
+        /// virtual desktops screen (WIN+TAB), even when they are attached to
+        /// the desktop to appear on all.
         /// </summary>
         protected override CreateParams CreateParams
         {
@@ -2078,10 +2078,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Attacca/stacca questo post-it al desktop del guscio (Progman): con
-        /// "Mostra i post-it su tutti i desktop" attivo, e con piu' di un
-        /// desktop virtuale, il biglietto compare su ognuno di essi; spento,
-        /// torna una finestra normale che sta sul desktop dove e' stata aperta.
+        /// Attaches/detaches this post-it to the shell desktop (Progman): with
+        /// "Mostra i post-it su tutti i desktop" on, and with more than one
+        /// virtual desktop, the note appears on each of them; off,
+        /// it goes back to a normal window that stays on the desktop where it was opened.
         /// </summary>
         public void ShowOnEveryDesktop()
         {
@@ -2093,9 +2093,9 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Fa comparire il post-it davanti a TUTTE le altre finestre del
-        /// desktop, senza pero' lasciarlo "sempre in primo piano": dopo si
-        /// puo' ancora coprire con un'altra finestra, come sempre.
+        /// Brings the post-it in front of ALL the other windows of the
+        /// desktop, without however leaving it "always on top": afterwards it
+        /// can still be covered by another window, as always.
         /// </summary>
         public void RaiseAboveEverything()
         {
@@ -2108,9 +2108,9 @@ namespace PostItNote
                       prima + " -> " + Desktops.VisibleAbove(Handle));
         }
 
-        // ---------- menu di formattazione del testo selezionato ----------
+        // ---------- formatting menu for the selected text ----------
 
-        /// <summary>Mostra il menu Font/Misura/Stile/Colori/URL sul testo selezionato.</summary>
+        /// <summary>Shows the Font/Size/Style/Colors/URL menu on the selected text.</summary>
         private void ShowFormatMenu()
         {
             _fmtStart = _text.SelectionStart;
@@ -2118,7 +2118,7 @@ namespace PostItNote
             if (_fmtLen <= 0) return;
             if (_fmtMenu == null) BuildFormatMenu();
             UpdateFormatChecks();
-            // "Incolla" si puo' cliccare solo se negli appunti c'e' del testo
+            // "Incolla" can be clicked only if there is text in the clipboard
             bool canPaste = false;
             try { canPaste = Clipboard.ContainsText(); } catch { }
             if (_clipPaste != null) _clipPaste.Enabled = canPaste;
@@ -2129,9 +2129,9 @@ namespace PostItNote
         {
             _fmtMenu = new ContextMenuStrip();
 
-            // --- prima di tutto i comandi per spostare il testo: prima chi
-            //     voleva copiare o cancellare una parte di nota doveva per
-            //     forza usare i tasti CTRL+X, CTRL+C, CTRL+V, CTRL+A ---
+            // --- first of all the commands to move the text: before whoever
+            //     wanted to copy or delete part of a note had to
+            //     use the keys CTRL+X, CTRL+C, CTRL+V, CTRL+A ---
             _fmtMenu.Items.Add(new ToolStripMenuItem("Taglia", null, (s, e) => DoCut()));
             _fmtMenu.Items.Add(new ToolStripMenuItem("Copia", null, (s, e) => DoCopy()));
             _clipPaste = new ToolStripMenuItem("Incolla");
@@ -2216,10 +2216,10 @@ namespace PostItNote
             _text.Select(_fmtStart, _fmtLen);
         }
 
-        // ---------- comandi "appunti" del menu del testo ----------
+        // ---------- "clipboard" commands of the text menu ----------
 
-        /// <summary>Dopo un taglio, un incolla o un'eliminazione le posizioni
-        /// della selezione salvata non valgono piu': si riprendono dal box.</summary>
+        /// <summary>After a cut, a paste or a delete the saved selection
+        /// positions are no longer valid: they are taken back from the box.</summary>
         private void RefreshFmtSelection()
         {
             try
@@ -2327,7 +2327,7 @@ namespace PostItNote
                                        && !url.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
                     url = "http://" + url;
                 SelectSaved();
-                // sostituisce eventuali link gia' presenti sulla selezione
+            // replaces any links already present on the selection
                 _noteLinks.RemoveAll(l => l.Start < _fmtStart + _fmtLen && l.Start + l.Len > _fmtStart);
                 _noteLinks.Add(new NoteLink { Start = _fmtStart, Len = _fmtLen, Url = url });
                 var f = _text.SelectionFont;
@@ -2380,49 +2380,49 @@ namespace PostItNote
             CaptureState();
         }
 
-        /// <summary>Fotografia della nota per il salvataggio su file.</summary>
+        /// <summary>Snapshot of the note for saving to file.</summary>
         public NoteData Snapshot()
         {
             return new NoteData
             {
                 Settings = _s.Clone(),
-                // Il testo viene preso dalla COPIA IN MEMORIA aggiornata a ogni
-                // TextChanged, non dal TextBox: quando l'applicazione si sta
-                // chiudendo la finestra del box di scrittura e' gia' in
-                // demolizione e TextBox.Text leggerebbe "" - cosi' l'ultimo
-                // salvataggio d'uscita sovrascriveva il file cancellando il
-                // testo di tutte le note (bug segnalato).
+            // The text is taken from the IN-MEMORY COPY updated at every
+            // TextChanged, not from the TextBox: when the application is
+            // closing the window of the text box is already being
+            // destroyed and TextBox.Text would read "" - so the last
+            // exit save overwrote the file erasing the
+            // text of all the notes (reported bug).
                 Text = _lastTyped,
                 Rtf = _lastRtf,
                 Links = new List<NoteLink>(_noteLinks),
-                // da arrotolata si salva l'altezza "piena": riaprendo, la nota
-                // torna alle sue dimensioni originali
+            // from a rolled note the "full" height is saved: when reopened, the note
+            // goes back to its original size
                 Left = Left, Top = Top, Width = Width, Height = _rolled ? _unrollH : Height,
-                // lo stato arrotolata/srotolata si conserva come la posizione:
-                // al riavvio la nota torna com'era (aperta o arrotolata)
+            // the rolled/unrolled state is kept like the position:
+            // at restart the note goes back as it was (open or rolled)
                 Rolled = _rolled,
             };
         }
 
         /// <summary>
-        /// Mette da parte lo stato di prima della modifica appena fatta, cosi'
-        /// CTRL+Z puo' riportarla indietro. Lo stato e' il RTF completo (font,
-        /// colori e link compresi). Chiamata da TextChanged: se lo stato non e'
-        /// cambiato davvero non si aggiunge nulla allo stack.
+        /// Stores the state before the change just made, so
+        /// CTRL+Z can bring it back. The state is the full RTF (fonts,
+        /// colors and links included). Called from TextChanged: if the state has not
+        /// really changed nothing is added to the stack.
         /// </summary>
         private void PushUndo()
         {
-            if (_undoing) return;                 // durante un annullamento non si "annulla"
+            if (_undoing) return;                 // during an undo nothing is "undone"
             string now;
             try { now = _text.Rtf; } catch { return; }
             if (now == _lastState) return;
             _undoStack.Add(_lastState);
             if (_undoStack.Count > UndoLimit) _undoStack.RemoveAt(0);
-            _redoStack.Clear();                   // una modifica nuova svuota il "ripristina"
+            _redoStack.Clear();                   // a new change empties the "redo"
             _lastState = now;
         }
 
-        /// <summary>CTRL+Z: torna allo stato di prima dell'ultima modifica.</summary>
+        /// <summary>CTRL+Z: goes back to the state before the last change.</summary>
         private void DoUndo()
         {
             if (_undoStack.Count == 0) { Store.Dbg("nota#" + NoteId + " undo: stack vuoto, niente da annullare"); return; }
@@ -2433,12 +2433,12 @@ namespace PostItNote
             try { _text.Rtf = prev; } catch { }
             _undoing = false;
             _lastState = prev;
-            CaptureState();                       // aggiorna le copie per il salvataggio
+            CaptureState();                       // updates the copies for saving
             Store.Schedule();
             Store.Dbg("nota#" + NoteId + " undo: CTRL+Z -> stato ripristinato, passi ancora indietro: " + _undoStack.Count);
         }
 
-        /// <summary>CTRL+Y: riesegue una modifica annullata.</summary>
+        /// <summary>CTRL+Y: redoes an undone change.</summary>
         private void DoRedo()
         {
             if (_redoStack.Count == 0) { Store.Dbg("nota#" + NoteId + " redo: stack vuoto"); return; }
@@ -2454,10 +2454,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Aggiorna le copie in memoria (testo semplice, RTF) usate dal
-        /// salvataggio: vengono lette mentre il box e' vivo, mai durante la
-        /// chiusura dell'app (vedi commento in Snapshot). Sposta anche le
-        /// coordinate dei link in base a quanto testo e' cambiato.
+        /// Updates the in-memory copies (plain text, RTF) used by
+        /// the save: they are read while the box is alive, never during
+        /// the app closing (see the comment in Snapshot). It also moves the
+        /// link coordinates according to how much the text changed.
         /// </summary>
         private void CaptureState()
         {
@@ -2483,20 +2483,20 @@ namespace PostItNote
             if (delta == 0) return;
             foreach (var l in _noteLinks)
             {
-                if (l.Start >= endOld) l.Start += delta;      // modifica prima del link
-                else if (l.Start + l.Len <= p) { }            // modifica dopo il link
-                else l.Len += delta;                          // modifica dentro il link
+                if (l.Start >= endOld) l.Start += delta;      // change before the link
+                else if (l.Start + l.Len <= p) { }            // change after the link
+                else l.Len += delta;                          // change inside the link
                 if (l.Start < 0) l.Start = 0;
             }
             _noteLinks.RemoveAll(l => l.Len <= 0);
         }
 
         /// <summary>
-        /// CTRL+Z (annulla) e CTRL+Y (ripristina) sono gestiti dall'applicazione
-        /// con lo stack proprio, non con la memoria interna del box di scrittura:
-        /// ProcessCmdKey viene chiamato prima che il tasto arrivi al controllo,
-        /// cosi' la scorciatoia funziona anche quando quella memoria si e'
-        /// svuotata (e non si ha l'annullamento "doppio" del box).
+        /// CTRL+Z (undo) and CTRL+Y (redo) are handled by the application
+        /// with its own stack, not with the internal memory of the text box:
+        /// ProcessCmdKey is called before the key reaches the control,
+        /// so the shortcut works even when that memory has
+        /// emptied (and there is no "double" undo of the box).
         /// </summary>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
@@ -2518,8 +2518,8 @@ namespace PostItNote
 
         private void ProcessWindowMessage(ref Message m)
         {
-            // Il tasto destro mostra il menu del post-it ovunque: anche sul
-            // "bordo" e sull'area di scrittura (il TextBox glie lo rimanda).
+            // The right button shows the post-it menu everywhere: also on the
+            // "border" and on the writing area (the TextBox forwards it).
             if (m.Msg == WM_CONTEXTMENU && _menu != null)
             {
                 _menu.Show(Cursor.Position);
@@ -2528,9 +2528,9 @@ namespace PostItNote
             }
             if (m.Msg == WM_NCHITTEST)
             {
-                // Decidiamo noi la "zona" sotto il mouse: bordi per
-                // ridimensionare, zona di scrittura, e il resto come
-                // barra del titolo (per trascinare il post-it).
+            // We decide the "zone" under the mouse: borders for
+            // resizing, writing zone, and the rest as
+            // title bar (to drag the post-it).
                 Point p = PointToClient(ScreenPointOf(m));
                 int hit = HitTest(p);
                 if (hit != HTCLIENT)
@@ -2541,13 +2541,13 @@ namespace PostItNote
                 base.WndProc(ref m);
                 return;
             }
-            // Disattiva il doppio clic sulla "barra del titolo"
-            // (che altrimenti massimizzerebbe il post-it).
+            // Disables the double click on the "title bar"
+            // (which would otherwise maximize the post-it).
             if (m.Msg == WM_NCLBUTTONDBLCLK) return;
-            // Finestre "magnetiche": mentre trasciniamo il post-it Windows
-            // ci passa il rettangolo dove vuole andare; se un lato e' vicino
-            // a un bordo (schermo o altro post-it) lo correggiamo e li' si
-            // aggancia.
+            // "Magnetic" windows: while dragging the post-it Windows
+            // passes the rectangle where it wants to go; if a side is near
+            // an edge (screen or another post-it) we correct it and there it
+            // snaps.
             if (m.Msg == WM_MOVING && Settings.Snap && m.LParam != IntPtr.Zero)
             {
                 try
@@ -2556,13 +2556,13 @@ namespace PostItNote
                     if (SnapRect(ref r)) Marshal.StructureToPtr(r, m.LParam, false);
                 }
                 catch (Exception ex) { Store.Dbg("aggancio: " + ex.Message); }
-                m.Result = (IntPtr)1;   // TRUE: lo spostamento e' consentito
+                m.Result = (IntPtr)1;   // TRUE: the move is allowed
                 return;
             }
-            // Mentre l'utente sta trascinando un bordo o un angolo l'adattamento
-            // automatico dell'altezza resta fermo: altrimenti "rimbalza" contro
-            // il ridimensionamento manuale. Al rilascio del mouse si interviene
-            // solo se il testo non avrebbe lo spazio che gli serve.
+            // While the user is dragging a border or a corner the automatic height
+            // fitting stays still: otherwise it "bounces" against the
+            // manual resize. On mouse release it intervenes
+            // only if the text would not have the space it needs.
             if (m.Msg == WM_ENTERSIZEMOVE) _userSizing = true;
             else if (m.Msg == WM_EXITSIZEMOVE)
             {
@@ -2577,19 +2577,19 @@ namespace PostItNote
         private static Point ScreenPointOf(Message m)
         {
             int lp = m.LParam.ToInt32();
-            // (short) per gestire correttamente le coordinate negative dei multi-monitor
+            // (short) to handle negative coordinates of multi-monitor setups correctly
             return new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF));
         }
 
         private int HitTest(Point p)
         {
-            // l'icona della pergamena e' cliccabile (arrotola/srotola): non va
-            // trattata da barra del titolo ne' da bordo di ridimensionamento
+            // the scroll icon is clickable (roll/unroll): it must not be
+            // treated as title bar nor as resize border
             Rectangle icon = RectangleToClient(_scroll.RectangleToScreen(_scroll.ClientRectangle));
             if (icon.Contains(p)) return HTCLIENT;
 
-            // da arrotolata resta visibile solo la striscia: niente bordi di
-            // ridimensionamento, si trascina tutto (tranne l'icona)
+            // from a rolled note only the strip stays visible: no resize
+            // borders, everything is dragged (except the icon)
             if (_rolled) return HTCAPTION;
 
             int w = ClientSize.Width, h = ClientSize.Height;
@@ -2599,20 +2599,20 @@ namespace PostItNote
             if (right) return HTRIGHT;
             if (bottom) return HTBOTTOM;
 
-            // dentro l'area di scrittura: lasciamo il controllo al TextBox
+            // inside the writing area: we leave control to the TextBox
             Rectangle text = RectangleToClient(_text.RectangleToScreen(_text.ClientRectangle));
             if (text.Contains(p)) return HTCLIENT;
 
-            // tutto il resto e' "barra del titolo": si trascina
+            // everything else is "title bar": it is dragged
             return HTCAPTION;
         }
 
         /// <summary>
-        /// Correzione "magnetica" del rettangolo (coordinate schermo) di un
-        /// post-it trascinato: se il lato sinistro/destro o quello in
-        /// alto/basso e' vicino a un bordo, lo sposta esattamente sopra.
-        /// I bordi considerati sono quelli dello schermo (area di lavoro) e
-        /// quelli degli altri post-it.
+        /// "Magnetic" correction of the rectangle (screen coordinates) of a
+        /// dragged post-it: if the left/right side or the top/bottom one
+        /// is near an edge, it moves it exactly above it.
+        /// The edges considered are those of the screen (work area) and
+        /// those of the other post-its.
         /// </summary>
         private bool SnapRect(ref NativeRect r)
         {
@@ -2647,15 +2647,15 @@ namespace PostItNote
             return true;
         }
 
-        /// <summary>Di quanti pixel spostare per agganciare il lato piu' vicino
-        /// a uno dei bordi dati; 0 se nessuno e' a portata di aggancio.</summary>
+        /// <summary>How many pixels to move to snap the side closest
+        /// to one of the given edges; 0 if none is within snapping range.</summary>
         private static int BestDelta(List<int> edges, int mineNear, int mineFar)
         {
             int best = 0, bestAbs = SNAP + 1;
             foreach (int e in edges)
             {
-                int d1 = e - mineNear;   // aggancia il lato vicino
-                int d2 = e - mineFar;    // aggancia il lato lontano
+                int d1 = e - mineNear;   // snaps the near side
+                int d2 = e - mineFar;    // snaps the far side
                 if (Math.Abs(d1) < bestAbs) { bestAbs = Math.Abs(d1); best = d1; }
                 if (Math.Abs(d2) < bestAbs) { bestAbs = Math.Abs(d2); best = d2; }
             }
@@ -2664,11 +2664,11 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Area di scrittura "ricca" (RichTextBox): rinuncia al menu "di Windows"
-    /// e rimanda il clic destro alla finestra madre (il post-it). Se pero' il
-    /// clic destro capita SU TESTO SELEZIONATO, chiede al post-it il menu del
-    /// testo: Taglia/Copia/Incolla/Elimina/Seleziona tutto + la formattazione
-    /// (Font/Misura/Stile/Colori/URL).
+    /// "Rich" writing area (RichTextBox): it gives up the "Windows" menu
+    /// and forwards the right click to the mother window (the post-it). But if
+    /// the right click lands ON SELECTED TEXT, it asks the post-it for the text
+    /// menu: Cut/Copy/Paste/Delete/Select all + the formatting
+    /// (Font/Size/Style/Colors/URL).
     /// </summary>
     sealed class NoteTextBox : RichTextBox
     {
@@ -2704,8 +2704,8 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// "Griglia" di colori da scegliere: una ventina di campiture, il colore
-    /// predefinito e "Altri colori..." (la tavolozza completa di Windows).
+    /// "Grid" of colors to choose: about twenty swatches, the default
+    /// color and "Altri colori..." (the full Windows palette).
     /// </summary>
     static class ColorPicker
     {
@@ -2776,9 +2776,9 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Finestra "Informazioni": numero di release, cartella dei dati e i numeri
-    /// di quello che c'e' adesso (biglietti aperti, note finite nello storico
-    /// delle cancellate, copie di backup, archivi giornalieri).
+    /// "Informazioni" window: release number, data folder and the numbers
+    /// of what is there now (open notes, notes moved to the deleted
+    /// history, backup copies, daily archives).
     /// </summary>
     sealed class AboutForm : Form
     {
@@ -2810,8 +2810,8 @@ namespace PostItNote
                 Location = new Point(16, 48),
             });
 
-            // i numeri si leggono nel momento in cui la finestra viene aperta:
-            // sono gli stessi che si vedono nelle altre finestre dell'app
+            // the numbers are read at the moment the window is opened:
+            // they are the same ones seen in the other windows of the app
             string numeri =
                 "biglietti aperti adesso .......... " + Store.OpenNotes.Count + "\n" +
                 "note cancellate (storico) ....... " + Store.TrashCount + "\n" +
@@ -2871,7 +2871,7 @@ namespace PostItNote
         }
     }
 
-    /// <summary>Scatolina per l'indirizzo web del link.</summary>
+    /// <summary>Small box for the web address of the link.</summary>
     sealed class UrlForm : Form
     {
         private readonly TextBox _url;
@@ -2913,13 +2913,13 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Iconetta della striscia del titolo: una pergamena. Da APERTA quando
-    /// il post-it e' aperto, ARROTOLATA quando il post-it e' chiuso (si vede
-    /// solo la striscia). Cliccandola il post-it si arrotola o si srotola.
+    /// Little icon of the title strip: a scroll. OPEN when
+    /// the post-it is open, ROLLED when the post-it is closed (only
+    /// the strip is visible). Clicking it the post-it rolls or unrolls.
     /// </summary>
     sealed class ScrollIcon : Control
     {
-        /// <summary>Colore del post-it: lo sfondo dell'icona segue la striscia.</summary>
+        /// <summary>Color of the post-it: the icon background follows the strip.</summary>
         public NoteColor NoteCol;
 
         private bool _rolled;
@@ -2932,7 +2932,7 @@ namespace PostItNote
             Size = new Size(16, 16);
         }
 
-        /// <summary>true = pergamena arrotolata (post-it chiuso).</summary>
+        /// <summary>true = rolled scroll (post-it closed).</summary>
         public bool Rolled
         {
             get { return _rolled; }
@@ -2952,7 +2952,7 @@ namespace PostItNote
             else DrawOpen(g, ink, parch, parch2);
         }
 
-        // pergamena APERTA: foglio ondulato con due aste sottili (variante C)
+        // OPEN scroll: wavy sheet with two thin rods (variant C)
         private static void DrawOpen(Graphics g, Color ink, Color parch, Color parch2)
         {
             using (var pen = new Pen(ink, 1f))
@@ -2974,7 +2974,7 @@ namespace PostItNote
             }
         }
 
-        // foglio con i bordi superiore e inferiore curvi (ondulato)
+        // sheet with curved top and bottom edges (wavy)
         private static GraphicsPath OpenSheet()
         {
             var p = new GraphicsPath();
@@ -2985,7 +2985,7 @@ namespace PostItNote
             return p;
         }
 
-        // capsula: rettangolo agli angoli arrotondati a meta' dell'altezza
+        // capsule: rectangle with corners rounded to half the height
         private static GraphicsPath Capsule(float x, float y, float w, float h)
         {
             float d = h;
@@ -2998,7 +2998,7 @@ namespace PostItNote
             return p;
         }
 
-        // pergamena ARROTOLATA: il tubo visto di lato, con la spirale all'estremita'
+        // ROLLED scroll: the tube seen from the side, with the spiral at the end
         private static void DrawRolled(Graphics g, Color ink, Color parch, Color parch2)
         {
             using (var pen = new Pen(ink, 1f))
@@ -3017,7 +3017,7 @@ namespace PostItNote
                 g.DrawEllipse(pen, 10, 6, 3, 4);
         }
 
-        // rettangolo agli angoli arrotondati (raggio = meta' dell'altezza = capsula)
+        // rectangle with rounded corners (radius = half the height = capsule)
         private static GraphicsPath RoundRect(int x, int y, int w, int h, int r)
         {
             int d = r * 2;
@@ -3032,8 +3032,8 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Pannello "trasparente" al test del puntatore: i clic passano alla
-    /// finestra madre, che decide se trascinare o ridimensionare.
+    /// "Transparent" panel to the pointer test: clicks pass to the
+    /// mother window, which decides whether to drag or resize.
     /// </summary>
     sealed class DragThroughPanel : Panel
     {
@@ -3048,18 +3048,18 @@ namespace PostItNote
         }
     }
 
-    /// <summary>Dati di una nota da salvare/ripristinare su file.</summary>
+    /// <summary>Data of a note to save/restore to file.</summary>
     sealed class NoteData
     {
         public NoteSettings Settings;
         public string Text = "";
-        public string Rtf = "";                              // contenuto "ricco" (font/misura/stile/colori)
-        public List<NoteLink> Links = new List<NoteLink>();  // link presenti nel testo
+        public string Rtf = "";                              // "rich" content (font/size/style/colors)
+        public List<NoteLink> Links = new List<NoteLink>();  // links present in the text
         public int Left, Top, Width, Height;
-        public bool Rolled;                                // true = nota arrotolata (solo striscia)
+        public bool Rolled;                                // true = rolled note (strip only)
     }
 
-    /// <summary>Un link all'interno del testo di una nota.</summary>
+    /// <summary>A link inside the text of a note.</summary>
     sealed class NoteLink
     {
         public int Start, Len;
@@ -3067,9 +3067,9 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Storico delle note cancellate (notes_cestino.xml): l'elenco di quello che
-    /// l'utente ha chiuso, con la data. Da qui si puo' riaprire una nota,
-    /// toglierla dallo storico, oppure svuotare tutto lo storico in un colpo.
+    /// History of the deleted notes (notes_cestino.xml): the list of what
+    /// the user has closed, with the date. From here a note can be
+    /// reopened, removed from the history, or the whole history emptied in one go.
     /// </summary>
     sealed class TrashForm : Form
     {
@@ -3130,25 +3130,25 @@ namespace PostItNote
 
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
             Shown += (s, e) => RefreshList();
-            // se nel frattempo viene cancellato un biglietto (o ne viene
-            // riaperto uno), l'elenco e il titolo della finestra si aggiornano
-            // subito: non puo' capitare di vedere un numero diverso da quello
-            // della voce del menu della tray bar
+            // if in the meantime a note is deleted (or one is
+            // reopened), the list and the window title update
+            // immediately: it cannot happen to see a number different from the one
+            // of the tray bar menu item
             Store.TrashChanged += OnTrashChanged;
             FormClosed += (s, e) => Store.TrashChanged -= OnTrashChanged;
             UpdateButtons();
         }
 
-        /// <summary>Lo storico e' cambiato mentre la finestra era aperta:
-        /// riempiamo di nuovo l'elenco (stesso thread dell'interfaccia).</summary>
+        /// <summary>The history changed while the window was open:
+        /// we refill the list again (same thread as the interface).</summary>
         private void OnTrashChanged()
         {
             if (!IsHandleCreated || IsDisposed) return;
             BeginInvoke(new Action(delegate { RefreshList(); }));
         }
 
-        /// <summary>Riempie l'elenco dal piu' recente al piu' vecchio; ogni riga
-        /// porta con se' l'indice vero della voce nello storico.</summary>
+        /// <summary>Fills the list from the newest to the oldest; each row
+        /// carries the true index of the entry in the history.</summary>
         private void RefreshList()
         {
             List<Store.TrashItem> items = Store.LoadTrash();
@@ -3169,8 +3169,8 @@ namespace PostItNote
             }
             _list.EndUpdate();
 
-            // il titolo porta lo stesso conteggio della voce del menu: cosi' non
-            // puo' capitare di vedere due numeri diversi
+            // the title carries the same count as the menu item: so it cannot
+            // happen to see two different numbers
             Text = "Note cancellate - storico (" + items.Count + ")";
             _hint.Text = items.Count + " note cancellate nello storico. Si conservano " + Store.TrashKeepDays +
                          " giorni (al massimo " + Store.TrashKeep + "), poi spariscono da sole. " +
@@ -3256,22 +3256,22 @@ namespace PostItNote
     }
 
     /// <summary>
-    /// Persistenza delle note: file XML in %APPDATA%\PostItNote\notes.xml
-    /// con le impostazioni globali e una voce per ogni nota aperta
-    /// (posizione, dimensione, impostazioni, testo). Il testo e' in
-    /// Base64 cosi' non ha problemi di a-capo o caratteri speciali.
+    /// Note persistence: XML file in %APPDATA%\PostItNote\notes.xml
+    /// with the global settings and one entry per open note
+    /// (position, size, settings, text). The text is in
+    /// Base64 so it has no problems with newlines or special characters.
     /// </summary>
     static class Store
     {
-        /// <summary>Dove finisce la diagnostica (cartella dell'app).</summary>
+        /// <summary>Where the diagnostics end up (app folder).</summary>
         public static string LogPath { get { return Path.Combine(Folder, "debug.log"); } }
 
-        /// <summary>Cartella dell'app: li' stanno notes.xml, le copie di backup,
-        /// gli archivi giornalieri e il registro di debug.</summary>
+        /// <summary>App folder: there live notes.xml, the backup copies,
+        /// the daily archives and the debug log.</summary>
         public static string DataFolder { get { return Folder; } }
 
-        /// <summary>Quante copie di backup (notes_1_bck.xml, notes_2_bck.xml...)
-        /// esistono davvero nella cartella in questo momento.</summary>
+        /// <summary>How many backup copies (notes_1_bck.xml, notes_2_bck.xml...)
+        /// really exist in the folder right now.</summary>
         public static int BackupCount
         {
             get
@@ -3281,8 +3281,8 @@ namespace PostItNote
             }
         }
 
-        /// <summary>Quanti archivi giornalieri (notes_giorno-AAAAMMGG.xml) sono
-        /// gia' stati creati.</summary>
+        /// <summary>How many daily archives (notes_giorno-AAAAMMGG.xml) have
+        /// already been created.</summary>
         public static int DayArchiveCount
         {
             get
@@ -3293,8 +3293,8 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Diagnostica dell'app: scrive in debug.log soltanto quando la voce
-        /// "Registro di debug" del menu della tray bar e' accesa.
+        /// App diagnostics: writes to debug.log only when the
+        /// "Registro di debug" item of the tray bar menu is on.
         /// </summary>
         public static void Dbg(string msg)
         {
@@ -3302,10 +3302,10 @@ namespace PostItNote
             DbgAlways(msg);
         }
 
-        /// <summary>Registro di debug: si tiene al massimo LogKeepDays giorni.
-        /// Quando il file e' piu' vecchio viene messo da parte con la data di
-        /// creazione (debug-AAAAMMGG.log) e gli archivi piu' vecchi vengono
-        /// eliminati, cosi' debug.log non cresce all'infinito.</summary>
+        /// <summary>Debug log: kept for at most LogKeepDays days.
+        /// When the file is older it is set aside with the creation
+        /// date (debug-AAAAMMGG.log) and the older archives are
+        /// deleted, so debug.log does not grow forever.</summary>
         private const int LogKeepDays = 20;
         private static DateTime _lastLogCheck = DateTime.MinValue;
 
@@ -3342,8 +3342,8 @@ namespace PostItNote
             catch { }
         }
 
-        /// <summary>Scrive una riga di diagnostica a prescindere dall'interruttore:
-        /// serve ad annotare nel file che il registro e' stato spento o riacceso.
+        /// <summary>Writes a diagnostics line regardless of the switch:
+        /// it is used to note in the file that the log was turned off or on again.</summary>
         /// </summary>
         public static void DbgAlways(string msg)
         {
@@ -3358,13 +3358,13 @@ namespace PostItNote
         }
 
         public static readonly List<NoteData> Pending = new List<NoteData>();
-        // Registro proprio delle finestre di nota aperte: Application.OpenForms
-        // e' inaffidabile (non include le finestre create prima che il ciclo di
-        // messaggi dell'applicazione abbia inizio, come le note ripristinate
-        // all'avvio) e perdeva tutte le note al momento del salvataggio.
+        // Registry of the open note windows of their own: Application.OpenForms
+        // is unreliable (it does not include the windows created before the app's
+        // message loop starts, like the notes restored
+        // at startup) and it lost all the notes at save time.
         public static readonly List<StickyNote> OpenNotes = new List<StickyNote>();
-        // true quando l'app sta uscendo (Esci, logoff, spegnimento): le note
-        // non vanno tolte dal file solo perche' le finestre si chiudono
+        // true when the app is exiting (Esci, logoff, shutdown): the notes
+        // must not be removed from the file just because the windows close
         public static bool Exiting = false;
         public static bool RestoreInProgress = true;
         public static bool RestoreFault = false;
@@ -3374,39 +3374,39 @@ namespace PostItNote
             var native = ex as System.ComponentModel.Win32Exception;
             DbgAlways(context + (native == null ? "" : " NativeErrorCode=" + native.NativeErrorCode) + " " + ex);
         }
-        // messaggio non vuoto quando il file delle note era danneggiato: serve ad
-        // avvisare l'utente appena l'app e' partita
+        // non-empty message when the notes file was damaged: it is used to
+        // warn the user as soon as the app has started
         public static string LoadProblem = null;
-        // quanti biglietti non si sono potuti leggere del tutto: al termine del
-        // caricamento, se ce ne sono, l'utente ne viene avvisato
+        // how many notes could not be read at all: at the end of
+        // loading, if there are any, the user is told about them
         public static int SkippedNotes = 0;
-        // true quando il file delle note NON e' stato letto: finche' regge non si
-        // scrive nessun notes.xml "vuoto", perche' cancellare quello che non si e'
-        // potuto leggere e' il modo peggiore di perdere le note
+        // true when the notes file was NOT read: as long as it holds no
+        // "empty" notes.xml is written, because deleting what could not be
+        // read is the worst way to lose the notes
         private static bool _loadFailed = false;
         private static System.Windows.Forms.Timer _autoSaveTimer;
         private static System.Windows.Forms.Timer _periodicTimer;
         private static System.Windows.Forms.Timer _backupTimer;
 
         // ---------- backup ----------
-        // Ogni DUE minuti il file delle note viene copiato in tre copie che
-        // "scivolano" di un posto, come una pila (LIFO):
-        //   notes_1_bck.xml  l'ultima creata, la piu' recente
-        //   notes_2_bck.xml  la copia di 2 minuti fa
-        //   notes_3_bck.xml  la copia di 4 minuti fa, la piu' vecchia
-        // Ad ogni giro la 3 viene eliminata, la 2 diventa 3, la 1 diventa 2 e
-        // la nuova copia prende il numero 1: si risale cosi' indietro nel
-        // tempo di due minuti per passo.
+        // Every TWO minutes the notes file is copied into three copies that
+        // "slide" one place, like a stack (LIFO):
+        //   notes_1_bck.xml  the last created, the newest
+        //   notes_2_bck.xml  the copy from 2 minutes ago
+        //   notes_3_bck.xml  the copy from 4 minutes ago, the oldest
+        // At every turn the 3 is deleted, the 2 becomes 3, the 1 becomes 2 and
+        // the new copy takes number 1: it goes back in time
+        // by two minutes per step.
         private const int BackupEveryMs = 120000;
         private const int BackupSlots = 3;
-        private const int PeriodicSaveMs = 8000; // riscrittura di sicurezza ogni 8 secondi
-        private const int AutoSaveDebounceMs = 600; // rinvio del salvataggio dopo la modifica
+        private const int PeriodicSaveMs = 8000; // safety rewrite every 8 seconds
+        private const int AutoSaveDebounceMs = 600; // save postponed after the change
         private static DateTime _lastBackup = DateTime.MinValue;
 
         /// <summary>
-        /// Rete di sicurezza: ogni 8 secondi riscrive il file con lo stato
-        /// attuale delle note, cosi' niente va perduto nemmeno se un evento
-        /// di modifica non scatta o se il PC viene spento di colpo.
+        /// Safety net: every 8 seconds it rewrites the file with the
+        /// current state of the notes, so nothing is lost even if a
+        /// change event does not fire or the PC is switched off suddenly.
         /// </summary>
         public static void Init()
         {
@@ -3416,8 +3416,8 @@ namespace PostItNote
             _periodicTimer.Tick += (s, e) => SaveAll();
             _periodicTimer.Start();
 
-            // backup del file delle note: ogni due minuti esatti (tre copie
-            // che scivolano: notes_1_bck.xml, notes_2_bck.xml, notes_3_bck.xml)
+            // backup of the notes file: every two minutes exactly (three copies
+            // that slide: notes_1_bck.xml, notes_2_bck.xml, notes_3_bck.xml)
             _backupTimer = new System.Windows.Forms.Timer();
             _backupTimer.Interval = BackupEveryMs;
             _backupTimer.Tick += (s, e) => Backup();
@@ -3425,10 +3425,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Riavvia il conto del giro di backup: dopo ogni copia (nuova o
-        /// aggiornata) il giro dopo scatta due minuti dopo QUELLA copia, cosi'
-        /// le tre copie restano davvero a due minuti di distanza anche se nel
-        /// mezzo e' nata una nota che ha gia' rinnovato la copia piu' recente.
+        /// Restarts the backup turn countdown: after every copy (new or
+        /// updated) the next turn fires two minutes after THAT copy, so
+        /// the three copies really stay two minutes apart even if in the
+        /// meantime a note was born that already renewed the newest copy.
         /// </summary>
         private static void RestartBackupTimer()
         {
@@ -3438,8 +3438,8 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Rinvia il salvataggio di mezzo secondo dopo l'ultima modifica
-        /// (cosi' durante un trascinamento non si scrive mille volte).
+        /// Postpones the save by half a second after the last change
+        /// (so during a drag it does not write a thousand times).
         /// </summary>
         public static void Schedule()
         {
@@ -3454,7 +3454,7 @@ namespace PostItNote
             _autoSaveTimer.Start();
         }
 
-        /// <summary>Prefissa una stringa per il log (max 24 caratteri, a capo eliminati).</summary>
+        /// <summary>Prefixes a string for the log (max 24 characters, newlines removed).</summary>
         public static string Snip(string t)
         {
             if (string.IsNullOrEmpty(t)) return "";
@@ -3464,18 +3464,18 @@ namespace PostItNote
 
         private static string Folder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PostItNote"); } }
         private static string FilePath { get { return Path.Combine(Folder, "notes.xml"); } }
-        // file di backup: notes_1_bck.xml (l'ultimo creato, il piu' recente),
-        // notes_2_bck.xml (2 minuti fa), notes_3_bck.xml (4 minuti fa)
+        // backup files: notes_1_bck.xml (the last created, the newest),
+        // notes_2_bck.xml (2 minutes ago), notes_3_bck.xml (4 minutes ago)
         public static string BackupPath(int slot) { return Path.Combine(Folder, "notes_" + slot + "_bck.xml"); }
-        // copia di backup delle versioni precedenti dell'app (notes.xml.bak)
+        // backup copy of the previous app versions (notes.xml.bak)
         private static string LegacyBackupPath { get { return FilePath + ".bak"; } }
 
-        // ---------- integrazione del file delle note ----------
+        // ---------- notes file integration ----------
         /// <summary>
-        /// Vero se un file di note si puo' usare: niente byte zero e XML leggibile.
-        /// Un file interrotto a meta' da uno spegnimento ha di solito la lunghezza
-        /// giusta ma il contenuto pieno di zeri: non va usato ne' come sorgente dei
-        /// biglietti ne' come copia di backup (altrimenti avvelena la pila).
+        /// True if a notes file can be used: no zero bytes and readable XML.
+        /// A file interrupted halfway by a shutdown usually has the right
+        /// length but the content full of zeros: it must not be used either as the
+        /// source of the notes or as a backup copy (otherwise it poisons the stack).
         /// </summary>
         private static bool IsSaneXml(string path)
         {
@@ -3491,8 +3491,8 @@ namespace PostItNote
             catch (Exception ex) { Dbg("controllo " + Path.GetFileName(path) + ": " + ex.Message); return false; }
         }
 
-        /// <summary>Mette da parte un file delle note illeggibile senza cancellarlo:
-        /// prende un nome con la data, cosi' resta li' da leggere a mano.</summary>
+        /// <summary>Sets aside an unreadable notes file without deleting it:
+        /// it takes a name with the date, so it stays there to be read by hand.</summary>
         private static void QuarantineBroken(string path)
         {
             try
@@ -3506,11 +3506,11 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Scrive un file XML in modo ATOMICO: prima lo scrive in un file a parte,
-        /// ne spinge il contenuto sul disco e solo alla fine lo scambia con quello
-        /// definitivo. Se il PC si spegne a meta' resta il file vecchio, integro:
-        /// cosi' non nascono piu' i notes.xml "a meta'" pieni di zeri che fanno
-        /// perdere le note.
+        /// Writes an XML file ATOMICALLY: first it writes it to a separate file,
+        /// pushes its content to the disk and only at the end swaps it with the
+        /// definitive one. If the PC switches off halfway the old file stays, intact:
+        /// so the "half-written" notes.xml full of zeros that make you
+        /// lose the notes are no longer born.
         /// </summary>
         private static void WriteAtomic(XDocument doc, string path)
         {
@@ -3522,7 +3522,7 @@ namespace PostItNote
                 {
                     doc.Save(w);
                     w.Flush();
-                    fs.Flush(true);       // byte davvero sul disco, non solo nella cache di Windows
+                    fs.Flush(true);       // bytes really on the disk, not only in the Windows cache
                 }
                 if (File.Exists(path)) File.Replace(tmp, path, null);
                 else File.Move(tmp, path);
@@ -3534,8 +3534,8 @@ namespace PostItNote
             }
         }
 
-        /// <summary>Mostra un avviso una volta che il ciclo di messaggi dell'app e'
-        /// partito (all'avvio le finestre non esistono ancora).</summary>
+        /// <summary>Shows a notice once the app's message loop has
+        /// started (at startup the windows do not exist yet).</summary>
         public static void ShowLoadProblem(string msg)
         {
             var t = new System.Windows.Forms.Timer();
@@ -3549,11 +3549,11 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Fa "scivolare" le copie di backup e ne crea una nuova, come una pila
-        /// LIFO: la piu' vecchia (3) viene eliminata, la 2 diventa 3, la 1
-        /// diventa 2 e notes.xml viene copiato in notes_1_bck.xml. Le copie che
-        /// scivolano conservano la loro data, cosi' dall'elenco della cartella
-        /// si vede subito di quanto in quanto sono vecchie.
+        /// "Slides" the backup copies and creates a new one, like a
+        /// LIFO stack: the oldest (3) is deleted, the 2 becomes 3, the 1
+        /// becomes 2 and notes.xml is copied into notes_1_bck.xml. The copies that
+        /// slide keep their date, so from the folder listing
+        /// you can see right away how old they are.
         /// </summary>
         private static void Backup()
         {
@@ -3562,9 +3562,9 @@ namespace PostItNote
             {
                 if (!IsSaneXml(FilePath)) { Dbg("backup: saltato, notes.xml non integra"); return; }
 
-                // si parte dal fondo: si libera il posto 3 e si fanno avanzare
-                // le altre di un numero (dal piu' vecchio al piu' recente,
-                // cosi' ogni destinazione e' libera)
+                // we start from the bottom: place 3 is freed and the others
+                // are moved up by one number (from the oldest to the newest,
+                // so every destination is free)
                 for (int slot = BackupSlots; slot >= 1; slot--)
                 {
                     string old = BackupPath(slot);
@@ -3574,9 +3574,9 @@ namespace PostItNote
                 }
 
                 File.Copy(FilePath, BackupPath(1), true);
-                // File.Copy conserva la data del file copiato: qui la
-                // aggiorniamo, cosi' guardando la cartella si vede quando e'
-                // stato fatto davvero il backup
+                // File.Copy keeps the date of the copied file: here we
+                // update it, so looking at the folder you can see when the
+                // backup was really made
                 File.SetLastWriteTime(BackupPath(1), DateTime.Now);
                 _lastBackup = DateTime.Now;
                 RestartBackupTimer();
@@ -3588,10 +3588,10 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Backup "di sicurezza" prima di sovrascrivere il file: scatta solo se
-        /// l'ultimo giro di backup e' cominciato da piu' di due minuti, cosi' la
-        /// versione che sta per essere sostituita non va persa e la distanza fra
-        /// le copie resta di due minuti.
+        /// "Safety" backup before overwriting the file: it fires only if
+        /// the last backup turn started more than two minutes ago, so the
+        /// version about to be replaced is not lost and the distance between
+        /// the copies stays two minutes.
         /// </summary>
         private static void MaybeBackup()
         {
@@ -3600,9 +3600,9 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Salva il file delle note ALL'ISTANTE, senza aspettare il mezzo secondo
-        /// di calma: serve quando nasce un biglietto, perche' notes.xml deve
-        /// contenerlo subito (e non solo dopo il salvataggio periodico).
+        /// Saves the notes file INSTANTLY, without waiting for the half second
+        /// of calm: it is used when a note is born, because notes.xml must
+        /// contain it right away (and not only after the periodic save).
         /// </summary>
         public static void SaveNow()
         {
@@ -3611,13 +3611,13 @@ namespace PostItNote
         }
 
         /// <summary>
-        /// Rinnova ALL'ISTANTE la copia piu' recente del backup (notes_1_bck.xml):
-        /// appena nasce un biglietto la copia numero 1 deve gia' contenerlo.
-        /// Se la copia piu' recente ha gia' due minuti si fa il giro completo
-        /// della pila (scorre di un posto); se invece e' piu' recente si
-        /// aggiorna soltanto lei, senza far scorrere le altre: creando tre
-        /// biglietti di seguito non si buttano via le copie vecchie e la
-        /// distanza fra le copie resta di due minuti.
+        /// Renews INSTANTLY the newest backup copy (notes_1_bck.xml):
+        /// as soon as a note is born copy number 1 must already contain it.
+        /// If the newest copy is already two minutes old the full turn
+        /// of the stack is made (it slides one place); if instead it is newer it
+        /// is only updated, without sliding the others: creating three
+        /// notes in a row does not throw away the old copies and the
+        /// distance between the copies stays two minutes.
         /// </summary>
         public static void BackupNow()
         {
@@ -3629,18 +3629,18 @@ namespace PostItNote
                 File.Copy(FilePath, BackupPath(1), true);
                 File.SetLastWriteTime(BackupPath(1), DateTime.Now);
                 _lastBackup = DateTime.Now;
-                RestartBackupTimer();   // il giro dopo: due minuti da questa copia
+                RestartBackupTimer();   // the next turn: two minutes from this copy
                 Dbg("backup: " + Path.GetFileName(BackupPath(1)) + " rinnovata subito (nuovo biglietto)");
             }
             catch (Exception ex) { Dbg("backup subito: " + ex.Message); }
         }
 
         /// <summary>
-        /// All'avvio: se la copia piu' recente non esiste ancora, la si crea con
-        /// il file appena letto (le altre due si riempiranno da sole ai giri
-        /// successivi, ogni due minuti). La vecchia notes.xml.bak delle versioni
-        /// precedenti viene recuperata come copia 1 e poi eliminata, perche' il
-        /// suo contenuto e' gia' al sicuro col nuovo nome.
+        /// At startup: if the newest copy does not exist yet, it is created with
+        /// the file just read (the other two will fill themselves at the
+        /// following turns, every two minutes). The old notes.xml.bak of the
+        /// previous versions is recovered as copy 1 and then deleted, because
+        /// its content is already safe under the new name.
         /// </summary>
         private static void SeedBackup()
         {
@@ -3657,21 +3657,21 @@ namespace PostItNote
                 }
                 if (File.Exists(BackupPath(1)))
                 {
-                    _lastBackup = DateTime.Now;   // c'e' gia': il prossimo giro tra due minuti
+                    _lastBackup = DateTime.Now;   // it already exists: the next turn in two minutes
                     return;
                 }
-                Backup();   // prima esecuzione con le tre copie
+                Backup();   // first run with the three copies
             }
             catch (Exception ex) { Dbg("backup avvio: " + ex.Message); }
         }
 
-        // ---------- archivio giornaliero ----------
-        // Oltre alle tre copie degli ultimi quattro minuti, una volta al giorno
-        // si mette da parte una copia di notes.xml con la data nel nome:
+        // ---------- daily archive ----------
+        // Besides the three copies of the last four minutes, once a day
+        // a copy of notes.xml is set aside with the date in the name:
         //   notes_giorno-20261130.xml
-        // Si crea alla prima scrittura del giorno e se ne conservano le ultime
-        // DayArchiveKeep (le piu' vecchie si eliminano da sole). Serve per
-        // guardare indietro di giorni, non solo di minuti.
+        // It is created at the first write of the day and the last
+        // DayArchiveKeep are kept (the oldest delete themselves). It is used to
+        // look back by days, not only by minutes.
         public const int DayArchiveKeep = 14;
         public const string DayArchivePattern = "notes_giorno-*.xml";
 
@@ -3680,8 +3680,8 @@ namespace PostItNote
             return Path.Combine(Folder, "notes_giorno-" + d.ToString("yyyyMMdd") + ".xml");
         }
 
-        /// <summary>Crea la copia del giorno (una sola copia per giorno) e
-        /// elimina quelle piu' vecchie del numero che si vuole tenere.</summary>
+        /// <summary>Creates the copy of the day (only one copy per day) and
+        /// deletes the older ones beyond the number you want to keep.</summary>
         private static void ArchiveDay()
         {
             try
@@ -3703,8 +3703,8 @@ namespace PostItNote
             {
                 string[] all = Directory.GetFiles(Folder, DayArchivePattern);
                 if (all.Length <= DayArchiveKeep) return;
-                // i nomi portano la data (AAAAMMGG): ordinarli per nome vuol dire
-                // ordinarli per data, dal piu' vecchio al piu' recente
+                // the names carry the date (AAAAMMGG): sorting them by name means
+                // sorting them by date, from the oldest to the newest
                 System.Array.Sort(all, delegate(string a, string b)
                 {
                     return string.Compare(Path.GetFileName(a), Path.GetFileName(b), StringComparison.Ordinal);
@@ -3718,9 +3718,9 @@ namespace PostItNote
             catch (Exception ex) { Dbg("archivio pulizia: " + ex.Message); }
         }
 
-        // ---------- biglietto in XML (usato da notes.xml e dallo storico) ----------
-        /// <summary>Costruisce l'elemento "note" di un biglietto: lo stesso sia
-        /// per notes.xml sia per lo storico delle note cancellate.</summary>
+        // ---------- note in XML (used by notes.xml and by the history) ----------
+        /// <summary>Builds the "note" element of a note: the same both
+        /// for notes.xml and for the history of the deleted notes.</summary>
         private static XElement NoteElem(NoteData d)
         {
             var el = Elem("note", d.Settings);
@@ -3740,11 +3740,11 @@ namespace PostItNote
             return el;
         }
 
-        /// <summary>Legge un elemento "note" (di notes.xml, di una copia o dello
-        /// storico) e ne fa un NoteData; null solo se l'elemento non e'
-        /// recuperabile in alcun modo. I singoli campi corrotti non fanno
-        /// perdere la nota: vengono sostituiti con valori predefiniti e
-        /// annotati nel log.</summary>
+        /// <summary>Reads a "note" element (of notes.xml, of a copy or of the
+        /// history) and makes a NoteData of it; null only if the element is
+        /// not recoverable in any way. The single corrupted fields do not
+        /// lose the note: they are replaced with default values and
+        /// noted in the log.</summary>
         private static NoteData ReadNote(XElement el)
         {
             try
@@ -3761,7 +3761,7 @@ namespace PostItNote
                     Top = IntAttr(el, "top", 0),
                     Width = IntAttr(el, "width", 260),
                     Height = IntAttr(el, "height", 260),
-                    Rolled = IntAttr(el, "rolled", 0) == 1,   // mancante = aperta
+                    Rolled = IntAttr(el, "rolled", 0) == 1,   // missing = open
                 };
                 foreach (var le in el.Elements("link"))
                 {
@@ -3788,8 +3788,8 @@ namespace PostItNote
             }
         }
 
-        /// <summary>Decodifica un attributo Base64: se e' corrotto non fa
-        /// perdere la nota, restituisce il testo vuoto e lo annota nel log.</summary>
+        /// <summary>Decodes a Base64 attribute: if it is corrupted it does not
+        /// lose the note, it returns the empty text and notes it in the log.</summary>
         private static string DecodeB64(XAttribute a, string what)
         {
             string v = (string)a;
@@ -3802,42 +3802,42 @@ namespace PostItNote
             }
         }
 
-        /// <summary>Legge un attributo numerico: se e' corrotto o mancante
-        /// restituisce il valore predefinito invece di far fallire la nota.</summary>
+        /// <summary>Reads a numeric attribute: if it is corrupted or missing
+        /// it returns the default value instead of making the note fail.</summary>
         private static int IntAttr(XElement el, string name, int def)
         {
             try { return (int?)el.Attribute(name) ?? def; }
             catch { return def; }
         }
 
-        // ---------- storico delle note cancellate ----------
-        // Quando l'utente chiude un biglietto (la X della finestra o "Chiudi
-        // post-it") il suo contenuto non sparisce e basta: passa in
-        // notes_cestino.xml, dove resta fino a TrashKeepDays giorni (o fino a
-        // TrashKeep biglietti). Dal menu della tray bar ("Note cancellate") si
-        // vede l'elenco, si puo' riaprire un biglietto, toglierlo dallo storico
-        // o cancellare tutto (purge).
-        /// <summary>Avvisa l'interfaccia che lo storico delle note cancellate e'
-        /// cambiato (nuova cancellazione, recupero, eliminazione singola o
-        /// purge): cosi' il contatore nel menu della tray bar non resta indietro
-        /// rispetto a quello che la finestra sta per mostrare.</summary>
+        // ---------- history of the deleted notes ----------
+        // When the user closes a note (the X of the window or "Chiudi
+        // post-it") its content does not just disappear: it passes into
+        // notes_cestino.xml, where it stays for up to TrashKeepDays days (or up to
+        // TrashKeep notes). From the tray bar menu ("Note cancellate") you
+        // see the list, you can reopen a note, remove it from the history
+        // or delete everything (purge).
+        /// <summary>Tells the interface that the history of the deleted notes
+        /// changed (new deletion, recovery, single removal or
+        /// purge): so the counter in the tray bar menu does not fall behind
+        /// compared to the one the window is about to show.</summary>
         public static event Action TrashChanged;
         private static void RaiseTrashChanged() { if (TrashChanged != null) TrashChanged(); }
 
         public static string TrashPath { get { return Path.Combine(Folder, "notes_cestino.xml"); } }
-        public const int TrashKeep = 300;        // al massimo 300 note cancellate
-        public const int TrashKeepDays = 60;     // ...e non piu' vecchi di due mesi
+        public const int TrashKeep = 300;        // at most 300 deleted notes
+        public const int TrashKeepDays = 60;     // ...and not older than two months
 
-        /// <summary>Una voce dello storico: il biglietto e quando e' stato chiuso.</summary>
+        /// <summary>One entry of the history: the note and when it was closed.</summary>
         public sealed class TrashItem
         {
             public NoteData Data;
             public DateTime ClosedAt;
         }
 
-        private static List<TrashItem> _trash;   // lo storico, una volta letto
+        private static List<TrashItem> _trash;   // the history, once read
 
-        /// <summary>Legge notes_cestino.xml la prima volta; poi resta in memoria.</summary>
+        /// <summary>Reads notes_cestino.xml the first time; then it stays in memory.</summary>
         public static List<TrashItem> LoadTrash()
         {
             if (_trash != null) return _trash;
@@ -3865,7 +3865,7 @@ namespace PostItNote
                     _trash.Add(new TrashItem { Data = d, ClosedAt = when });
                 }
                 int prima = _trash.Count;
-                PruneTrash(_trash);   // oltre TrashKeepDays giorno escono anche qui
+                PruneTrash(_trash);   // beyond TrashKeepDays days they also drop out here
                 if (_trash.Count != prima)
                     Dbg("cestino: note chiuse da oltre " + TrashKeepDays +
                         " giorni, eliminate = " + (prima - _trash.Count));
@@ -3892,9 +3892,9 @@ namespace PostItNote
             catch (Exception ex) { Dbg("cestino scrittura: " + ex.Message); }
         }
 
-        /// <summary>Registra nello storico il biglietto che l'utente ha appena
-        /// chiuso. Un biglietto vuoto non si registra: si sarebbe chiuso per
-        /// errore e non c'e' niente da recuperare.</summary>
+        /// <summary>Registers in the history the note the user has just
+        /// closed. An empty note is not registered: it would have been closed by
+        /// mistake and there is nothing to recover.</summary>
         public static void NoteClosed(NoteData d)
         {
             try
@@ -3917,11 +3917,11 @@ namespace PostItNote
         {
             DateTime limit = DateTime.Now.AddDays(-TrashKeepDays);
             items.RemoveAll(delegate(TrashItem t) { return t.ClosedAt < limit; });
-            while (items.Count > TrashKeep) items.RemoveAt(0);   // i piu' vecchi stanno davanti
+            while (items.Count > TrashKeep) items.RemoveAt(0);   // the oldest are at the front
         }
 
-        /// <summary>Toglie una voce dallo storico e RESTITUISCE il biglietto,
-        /// cosi' lo si puo' riaprire.</summary>
+        /// <summary>Removes an entry from the history and RETURNS the note,
+        /// so it can be reopened.</summary>
         public static NoteData TakeFromTrash(int index)
         {
             List<TrashItem> items = LoadTrash();
@@ -3934,7 +3934,7 @@ namespace PostItNote
             return d;
         }
 
-        /// <summary>Toglie una voce dallo storico senza riaprire nulla.</summary>
+        /// <summary>Removes an entry from the history without reopening anything.</summary>
         public static void DropFromTrash(int index)
         {
             List<TrashItem> items = LoadTrash();
@@ -3945,7 +3945,7 @@ namespace PostItNote
             Dbg("cestino: eliminata dallo storico - restano " + items.Count);
         }
 
-        /// <summary>Elimina tutto lo storico delle note cancellate (purge).</summary>
+        /// <summary>Deletes the whole history of the deleted notes (purge).</summary>
         public static void PurgeTrash()
         {
             int n = LoadTrash().Count;
@@ -3961,9 +3961,9 @@ namespace PostItNote
 
         public static int TrashCount { get { return LoadTrash().Count; } }
 
-        /// <summary>Carica le note e, se qualche biglietto non e' stato
-        /// recuperabile, lo fa sapere all'utente invece di lasciarlo perdere
-        /// in silenzio.</summary>
+        /// <summary>Loads the notes and, if some note was not
+        /// recoverable, tells the user about it instead of letting it go
+        /// silently.</summary>
         public static void Load()
         {
             LoadCore();
@@ -3990,10 +3990,10 @@ namespace PostItNote
                 return;
             }
 
-            // notes.xml e' illeggibile (spegnimento violento, crash, modifiche a
-            // mano): prima di perderlo si cerca la copia di backup piu' recente
-            // ancora integra e si riparte da quella, mettendo da parte il file
-            // marcio con un nome che porta la data.
+            // notes.xml is unreadable (violent shutdown, crash, hand
+            // edits): before losing it the newest backup copy still
+            // intact is looked for and we restart from that, setting the
+            // rotten file aside with a name that carries the date.
             Dbg("Load: " + Path.GetFileName(FilePath) + " illeggibile, provo le copie di backup");
             for (int slot = 1; slot <= BackupSlots; slot++)
             {
@@ -4012,8 +4012,8 @@ namespace PostItNote
                 return;
             }
 
-            // ne' notes.xml ne' le tre copie di backup si leggono: ultimo
-            // tentativo con l'archivio giornaliero, dal piu' recente al piu' vecchio
+            // neither notes.xml nor the three backup copies can be read: last
+            // attempt with the daily archive, from the newest to the oldest
             string[] arch = Directory.GetFiles(Folder, DayArchivePattern);
             System.Array.Sort(arch, delegate(string a, string b)
             {
@@ -4051,18 +4051,18 @@ namespace PostItNote
                 "cancellare nulla di quello che potrebbe ancora essere recuperabile.";
         }
 
-        /// <summary>Se la casella "Mantieni la trasparenza al riavvio" e'
-        /// spenta, al caricamento la trasparenza delle nuove finestre torna al
-        /// valore predefinito (100% opaca): la scelta vale solo per la sessione
-        /// in corso. Se la casella e' accesa il valore salvato viene tenuto.</summary>
+        /// <summary>If the "Mantieni la trasparenza al riavvio" checkbox is
+        /// off, at loading the transparency of the new windows goes back to the
+        /// default value (100% opaque): the choice is valid only for the current
+        /// session. If the checkbox is on the saved value is kept.</summary>
         private static void ApplyTraspPersist()
         {
             if (!Settings.TraspPersist) Settings.Global.Opacity = 1.0;
         }
 
-        /// <summary>Legge dal file delle note SOLO le impostazioni globali, da
-        /// usare prima di creare il menu della tray bar cosi' le spunte sono
-        /// quelle scelte l'ultima volta. Non tocca le note e non scrive nulla.
+        /// <summary>Reads from the notes file ONLY the global settings, to
+        /// use before creating the tray bar menu so the checks are
+        /// the ones chosen last time. It does not touch the notes and writes nothing.</summary>
         /// </summary>
         public static void PeekSettings()
         {
@@ -4082,9 +4082,9 @@ namespace PostItNote
             catch (Exception ex) { DbgAlways("PeekSettings: " + ex.Message); }
         }
 
-        /// <summary>Legge un file di note (quello definitivo o una copia di backup)
-        /// e mette i biglietti in Pending. False solo se il file non si legge
-        /// proprio o se un singolo biglietto e' illeggibile.</summary>
+        /// <summary>Reads a notes file (the definitive one or a backup copy)
+        /// and puts the notes in Pending. False only if the file cannot be read
+        /// at all or if a single note is unreadable.</summary>
         private static bool TryLoadFrom(string path)
         {
             try
@@ -4095,10 +4095,10 @@ namespace PostItNote
 
                 var gs = root.Element("settings");
                 if (gs != null) ReadInto(Settings.Global, gs);
-                Settings.Snap = (int?)root.Attribute("snap") != 0;   // mancante = attivo
-                Settings.AllDesktops = (int?)root.Attribute("alldesktops") != 0;   // mancante = attivo
-                Settings.DebugLog = (int?)root.Attribute("debuglog") != 0;         // mancante = attivo
-                Settings.TraspPersist = (int?)root.Attribute("trasppersist") != 0;   // mancante = attivo
+                Settings.Snap = (int?)root.Attribute("snap") != 0;   // missing = on
+                Settings.AllDesktops = (int?)root.Attribute("alldesktops") != 0;   // missing = on
+                Settings.DebugLog = (int?)root.Attribute("debuglog") != 0;         // missing = on
+                Settings.TraspPersist = (int?)root.Attribute("trasppersist") != 0;   // missing = on
                 ApplyTraspPersist();
 
                 foreach (var el in root.Elements("note"))
@@ -4118,9 +4118,9 @@ namespace PostItNote
             if (RestoreInProgress || RestoreFault) return;
             try
             {
-                // Se il file delle note non era leggibile e in memoria non c'e'
-                // nessun biglietto, salvare significherebbe cancellare del testo
-                // che non si e' potuto leggere: il file non viene toccato.
+                // If the notes file was not readable and in memory there is
+                // no note, saving would mean deleting text
+                // that could not be read: the file is not touched.
                 if (_loadFailed && OpenNotes.Count == 0 && Pending.Count == 0)
                 {
                     Dbg("SaveAll: bloccato (file non letto e nessun biglietto aperto): notes.xml non viene toccato");
@@ -4135,10 +4135,10 @@ namespace PostItNote
                 foreach (StickyNote n in new List<StickyNote>(OpenNotes))
                     root.Add(NoteElem(n.Snapshot()));
                 Directory.CreateDirectory(Folder);
-                MaybeBackup();          // prima di sovrascrivere: la copia precedente in .bak
+                MaybeBackup();          // before overwriting: the previous copy in .bak
                 WriteAtomic(new XDocument(root), FilePath);
-                _loadFailed = false;    // d'ora in poi il file rispecchia le note in memoria
-                ArchiveDay();           // la copia del giorno, presa dal file appena scritto
+                _loadFailed = false;    // from now on the file reflects the notes in memory
+                ArchiveDay();           // the copy of the day, taken from the file just written
             }
             catch (Exception ex) { Dbg("SaveAll: " + ex.Message); }
         }
@@ -4174,14 +4174,14 @@ namespace PostItNote
             s.Italic = (int?)el.Attribute("italic") == 1;
             s.Title = (string)el.Attribute("title") ?? "";
             s.TitleBold = (int?)el.Attribute("titlebold") == 1;
-            s.AutoFit = (int?)el.Attribute("autofit") != 0;   // mancante = attivo
-            s.OnTop = (int?)el.Attribute("topmost") == 1;     // mancante = finestra normale
+            s.AutoFit = (int?)el.Attribute("autofit") != 0;   // missing = on
+            s.OnTop = (int?)el.Attribute("topmost") == 1;     // missing = normal window
         }
     }
 
     /// <summary>
-    /// Avvio automatico dell'app con Windows: chiave "PostItNote" nella
-    /// Run di HKCU (per-utente, non servono diritti di amministratore).
+    /// Automatic start of the app with Windows: "PostItNote" key in
+    /// the Run of HKCU (per-user, no administrator rights needed).
     /// </summary>
     static class AutoStart
     {
