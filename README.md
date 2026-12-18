@@ -1,4 +1,4 @@
-# Post-it Note (v1.16.8)
+# Post-it Note (v1.16.9)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
@@ -27,9 +27,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
   desktop" (stays greyed out if the PC has only one virtual desktop),
   "Registro di debug" (turns the debug.log diagnostics on/off),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.8)"** (release
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.9)"** (release
   number, data folder and counts: see New in v1.6), "Esci". The icon
-  tooltip shows the version number ("Post-it v1.16.8 - doppio clic per un
+  tooltip shows the version number ("Post-it v1.16.9 - doppio clic per un
   nuovo biglietto").
 - Properties window (from the tray): pastel colour (yellow, green, light blue,
   purple) chosen by clicking the **dot or the coloured square next to it**,
@@ -92,6 +92,52 @@ with a **double click on the icon** a post-it appears on the desktop.
 - Single instance: a second copy of the exe is not started
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
+
+## New in v1.16.9 (18/12/2026) - code review: multi-monitor positions, history by id, resources released
+
+### What's new
+
+- **Notes on a second monitor stay there.** The "the saved position is no
+  longer on screen, so centre it" check at startup only looked at the primary
+  monitor: a note that was on another screen was dragged back to the primary at
+  every start. Now ALL the connected screens are considered.
+- **The history of deleted notes works by identifier, not by position.** Each
+  entry of `notes_cestino.xml` now carries a stable `id`; "Riapri" and "Togli"
+  act on the selected entry even if the history changed while the window was
+  open (an old entry expiring, another note being closed). A note is removed
+  from the history only after its window really reopened; if something fails,
+  the entry stays in the history. Histories written by older versions (no id)
+  are accepted and get an id at the first save.
+- **One unreadable note no longer blocks the app.** If `notes.xml` is a valid
+  XML file but contains a single damaged note, the healthy notes are loaded
+  anyway: the bad one is skipped, reported in the message and in debug.log, and
+  the original file is still preserved in the backups and in the daily archive.
+  (Backups and archives are still read "strictly": at the first damaged note
+  the app tries the next copy.)
+- **The count of virtual desktops no longer freezes** on PCs that stay on for
+  more than ~25 days: the Windows tick counter wraps around, and the wrong
+  comparison made the 2-second cache never expire any more.
+- **"Esegui automaticamente all'avvio di Windows" tells the truth**: the
+  checkbox is on only if the Run key really points to the exe being run; after
+  moving or renaming the program it shows "off" (and re-checking it updates
+  the key to the new path).
+- **Resources released**: the GDI handle of the icons drawn at runtime is
+  destroyed after use, the fonts created for the preview and for the selection
+  formatting are disposed, and on exit the app unhooks the system session
+  events, closes the exit signal and disposes the tray icon. The undo history
+  now has a memory budget (~8 MB of text) besides the 120 steps.
+- **The exe is DPI-aware** (`app.manifest`, PerMonitorV2): on screens with
+  scaling (125%, 150%) the program draws itself crisp instead of being
+  stretched by Windows (blurry text). NOTE: the note sizes are in pixels, so
+  on a scaled screen the windows look physically smaller than before (before,
+  everything was bitmap-stretched and blurry). To go back to the old
+  behaviour, remove the `/win32manifest` flag from the build command.
+- **Housekeeping**: the release number is read from the assembly version (no
+  longer written in three places); the Win32 calls Get/SetWindowLongPtr now
+  also work on a 32-bit Windows (fallback to the 32-bit entry points); the
+  test switches (`--new`, `--desktest`, `--dumpmenu`, `--top`, `--testtext`,
+  `--testfit`, ...) are compiled only into the test build (`/define:DEBUG`):
+  the production exe does not contain them (`--esci` stays in every build).
 
 ## New in v1.16.6 (14/12/2026) - the scroll becomes a real image: two colour icons embedded
 
@@ -799,13 +845,17 @@ No SDK needed: it uses the .NET Framework compiler included in Windows.
 ```powershell
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" `
   /nologo /codepage:65001 /target:winexe /optimize+ /out:PostItNote.exe `
-  /win32icon:postit.ico `
+  /win32icon:postit.ico /win32manifest:app.manifest `
   /resource:icons\scroll_aperta.png,PostItNote.scroll_aperta.png `
   /resource:icons\scroll_chiusa.png,PostItNote.scroll_chiusa.png `
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll `
   /r:System.Xml.dll /r:System.Xml.Linq.dll `
   Program.cs
 ```
+
+`app.manifest` (since v1.16.9) makes the exe DPI-aware: on screens with scaling
+the program draws itself crisp instead of being stretched by Windows. If you
+want the old behaviour, remove the `/win32manifest:app.manifest` flag.
 
 `postit.ico` is the icon embedded in the executable (identical to the one in the
 tray bar). If it is missing, it is regenerated with:
@@ -819,6 +869,14 @@ The two scroll icons (`icons\scroll_aperta.png` and `icons\scroll_chiusa.png`)
 are embedded with the `/resource` flags above: they are colour images with
 transparent background (see New in v1.16.6). If they are missing, the strip goes back to the fallback
 hatched drawing.
+
+### Test build (since v1.16.9)
+The command-line test switches (`--new`, `--desktest`, `--dumpmenu`, `--top`,
+`--testtext`, `--testfit`, `--testundo`, `--testtransp`, `--testpaste`, ...)
+are compiled ONLY into the test build: add `/define:DEBUG` to the command
+above (and use a different `/out:`, e.g. `PostItNote_test.exe`). The
+production exe does not contain them; `--esci` (graceful exit of the running
+instance) is always present.
 
 ## Running
 Double click on `PostItNote.exe` (the app stays in the tray bar).

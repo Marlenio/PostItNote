@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PostItNote")]
 [assembly: System.Reflection.AssemblyProduct("PostItNote")]
-[assembly: System.Reflection.AssemblyVersion("1.16.8.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.16.8.0")]
+[assembly: System.Reflection.AssemblyVersion("1.16.9.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.16.9.0")]
 
 namespace PostItNote
 {
@@ -87,17 +87,35 @@ namespace PostItNote
     // scrollbar update deferred and protected from re-entrance; saves
     // and backup rotation suspended until the notes are fully restored;
     // Win32 diagnostics with NativeErrorCode and explicit assembly version.
+    // v1.16.9: code review fixes. A note saved on a second monitor now stays
+    //       there (the "off screen" check looks at ALL the screens, before it
+    //       only the primary one); the count of virtual desktops no longer
+    //       freezes after ~25 days of PC uptime (TickCount wraparound); the
+    //       history of deleted notes uses a stable identifier for each entry,
+    //       so "Riapri"/"Togli" never act on the wrong row, and a note is
+    //       removed from the history only after its window really opened;
+    //       one unreadable note in notes.xml no longer blocks the start of the
+    //       app (it is skipped and reported, the file stays preserved); the
+    //       "start with Windows" checkbox is on only if the Run key really
+    //       points to the running exe; the icon's HICON and the fonts created
+    //       at runtime are now released; the test switches (--new, --desktest,
+    //       ...) are compiled only into the test build (/define:DEBUG); the
+    //       exe is DPI-aware (app.manifest) and the version number is read
+    //       from the assembly, so it is no longer written in three places.
     // ---------------------------------------------------------------------
 
     static class Program
     {
         /// <summary>Release number: shown in the tray bar menu
         /// ("Informazioni"), in the icon tooltip and in the
-        /// information window.</summary>
-        public const string Versione = "1.16.8";
+        /// information window. It is read from the assembly version
+        /// (the AssemblyVersion/FileVersion attributes at the top of
+        /// the file), so the number is written in only one place.</summary>
+        public static readonly string Versione =
+            System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
         /// <summary>Release date, day/month/year format.</summary>
-        public const string VersioneData = "16/12/2026";
+        public const string VersioneData = "18/12/2026";
 
         [STAThread]
         static void Main()
@@ -287,10 +305,22 @@ namespace PostItNote
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr FindWindow(string cls, string title);
+        // Get/SetWindowLongPtrW exist only in the 64-bit user32.dll: on a
+        // 32-bit process the same calls are made through Get/SetWindowLongW,
+        // otherwise the entry point would not be found at runtime.
         [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetWindowLongPtrW")]
-        private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int idx);
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hwnd, int idx);
         [DllImport("user32.dll", SetLastError = true, EntryPoint = "SetWindowLongPtrW")]
-        private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int idx, IntPtr val);
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hwnd, int idx, IntPtr val);
+        [DllImport("user32.dll", SetLastError = true, EntryPoint = "GetWindowLongW")]
+        private static extern int GetWindowLong32(IntPtr hwnd, int idx);
+        [DllImport("user32.dll", SetLastError = true, EntryPoint = "SetWindowLongW")]
+        private static extern int SetWindowLong32(IntPtr hwnd, int idx, int val);
+        private static readonly bool _x64 = IntPtr.Size == 8;
+        private static IntPtr GetWindowLongPtr(IntPtr hwnd, int idx)
+        { return _x64 ? GetWindowLongPtr64(hwnd, idx) : (IntPtr)GetWindowLong32(hwnd, idx); }
+        private static IntPtr SetWindowLongPtr(IntPtr hwnd, int idx, IntPtr val)
+        { return _x64 ? SetWindowLongPtr64(hwnd, idx, val) : (IntPtr)SetWindowLong32(hwnd, idx, val.ToInt32()); }
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")]
@@ -307,7 +337,7 @@ namespace PostItNote
 
         private static IntPtr _progman = IntPtr.Zero;   // the "Program Manager" window
         private static int _cachedCount = -1;           // number of desktops read now
-        private static long _cacheUntil = 0;
+        private static uint _cacheUntil = 0;            // TickCount in uint (see Count)
 
         /// <summary>The desktop window (Progman), looked up only once.</summary>
         private static IntPtr Progman()
@@ -323,9 +353,13 @@ namespace PostItNote
         /// </summary>
         public static int Count()
         {
-            long now = Environment.TickCount;
-            if (_cachedCount >= 0 && now - _cacheUntil < 0) return _cachedCount;
-            _cacheUntil = now + 2000;
+            // TickCount is an int that wraps around after about 25 days of
+            // uptime: the comparison is done in uint, where the subtraction
+            // "wraps" correctly, so the cache never freezes on a PC that is
+            // always on.
+            uint now = (uint)Environment.TickCount;
+            if (_cachedCount >= 0 && now - _cacheUntil < 2000u) return _cachedCount;
+            _cacheUntil = now;
             int n = 1;
             try
             {
@@ -446,6 +480,12 @@ namespace PostItNote
         private static readonly System.Collections.Generic.Dictionary<int, Icon> _cache =
             new System.Collections.Generic.Dictionary<int, Icon>();
 
+        // The HICON made by GetHicon is owned by us: Icon.FromHandle does NOT
+        // take it over and its Dispose does not free it, so the handle must be
+        // destroyed by hand once the icon copy (self-contained) is made.
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool DestroyIcon(IntPtr hIcon);
+
         public static Icon Create(int size = 32)
         {
             lock (_gate)
@@ -504,7 +544,13 @@ namespace PostItNote
                     g.DrawLine(pen, x1, m + s * 0.52f, x2, m + s * 0.52f);
                 }
 
-                return Icon.FromHandle(bmp.GetHicon());
+                IntPtr hicon = bmp.GetHicon();
+                try
+                {
+                    Icon borrowed = Icon.FromHandle(hicon);
+                    return (Icon)borrowed.Clone();   // self-contained copy
+                }
+                finally { DestroyIcon(hicon); }
             }
         }
     }
@@ -518,6 +564,8 @@ namespace PostItNote
         private readonly NotifyIcon _tray;
         private EventWaitHandle _exitEvent;
         private System.Windows.Forms.Timer _exitTimer;
+        private Microsoft.Win32.SessionEndingEventHandler _sessionEnding;
+        private Microsoft.Win32.SessionEndedEventHandler _sessionEnded;
 
         public TrayContext()
         {
@@ -646,9 +694,25 @@ namespace PostItNote
             // notification (logoff/shutdown) and when the session is already over.
             // In these cases the notes are NOT deleted from the file: the closing
             // of the windows is caused by the app exiting, not by the user.
-            Application.ApplicationExit += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
-            SystemEvents.SessionEnding += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
-            SystemEvents.SessionEnded += (s, e) => { Store.Exiting = true; Store.SaveAll(); };
+            _sessionEnding = (s, e) => { Store.Exiting = true; Store.SaveAll(); };
+            _sessionEnded = (s, e) => { Store.Exiting = true; Store.SaveAll(); };
+            SystemEvents.SessionEnding += _sessionEnding;
+            SystemEvents.SessionEnded += _sessionEnded;
+            Application.ApplicationExit += (s, e) =>
+            {
+                Store.Exiting = true;
+                Store.SaveAll();
+                // Release what was hooked: after exiting no callbacks and no
+                // handles left open (SystemEvents is a system-wide event: it
+                // must be unhooked, and the tray icon disposed, so that the
+                // icon does not remain "ghosted" in the tray bar).
+                SystemEvents.SessionEnding -= _sessionEnding;
+                SystemEvents.SessionEnded -= _sessionEnded;
+                if (_exitTimer != null) { _exitTimer.Stop(); _exitTimer.Dispose(); _exitTimer = null; }
+                if (_exitEvent != null) { _exitEvent.Close(); _exitEvent = null; }
+                _tray.Visible = false;
+                _tray.Dispose();
+            };
 
             // Restores the notes that were open in the previous run
             Store.Load();
@@ -670,6 +734,10 @@ namespace PostItNote
             // If the notes file was unreadable the user must know right away:
             // the notice is sent as soon as the app message loop is running.
             if (Store.LoadProblem != null) Store.ShowLoadProblem(Store.LoadProblem);
+
+#if DEBUG
+            // ---- Test switches: compiled ONLY into the test build ----
+            // (csc /define:DEBUG). The production exe does not contain them.
 
             // test switch: "PostItNote.exe --new" immediately opens a
             // note (lets you test saving and restoring)
@@ -875,6 +943,7 @@ namespace PostItNote
                 killer3.Tick += (s, e) => { killer3.Stop(); ExitFromTray(); };
                 killer3.Start();
             }
+#endif
         }
 
         /// <summary>
@@ -944,6 +1013,7 @@ namespace PostItNote
         private CheckBox _boldCheck;
         private CheckBox _italicCheck;
         private Label _preview;
+        private Font _previewFont;          // the preview font, released at every change
         private TextBox _titleBox;          // only in the post-it properties
         private CheckBox _titleBoldCheck;   // bold title (note only)
         private CheckBox _autoStartCheck;   // only in the app properties
@@ -1140,7 +1210,10 @@ namespace PostItNote
                 var style = FontStyle.Regular;
                 if (_boldCheck.Checked) style |= FontStyle.Bold;
                 if (_italicCheck.Checked) style |= FontStyle.Italic;
-                _preview.Font = new Font(fam, size, style);
+                var nf = new Font(fam, size, style);
+                _preview.Font = nf;
+                if (_previewFont != null) _previewFont.Dispose();   // release the previous one
+                _previewFont = nf;
                 _preview.BackColor = SelectedColor().Back;
             }
             catch (Exception ex) { Store.Dbg("anteprima: " + ex.Message); }
@@ -1242,6 +1315,8 @@ namespace PostItNote
         private string _lastState = "";     // RTF of the last consolidated state
         private bool _undoing = false;      // true while an undo reassigns the text
         private const int UndoLimit = 120;  // how many steps back to keep in memory
+        private const int UndoCharsMax = 4000000;  // ...and at most ~8 MB of RTF text
+        private int _undoChars;                    // total length of the undo stack
         public int LastTypedLength { get { return _lastTyped.Length; } }
 
         // formatting menu for the selected text
@@ -1262,11 +1337,22 @@ namespace PostItNote
         {
             _s = data != null ? data.Settings : Settings.Global.Clone();
 
-            // if the saved position is no longer on screen, center it
-            var wa = Screen.PrimaryScreen.WorkingArea;
-            if (!wa.IntersectsWith(new Rectangle(location, new Size(100, 100))))
+            // if the saved position is no longer on screen, center it.
+            // The check looks at ALL the screens: a note that was on a
+            // second monitor stays there as long as the monitor is connected
+            // (before, only the primary screen was considered, so the notes
+            // on the other monitors were dragged back to the primary at
+            // every start).
+            var savedRect = new Rectangle(location, new Size(100, 100));
+            bool onScreen = false;
+            foreach (var sc in Screen.AllScreens)
+                if (sc.WorkingArea.IntersectsWith(savedRect)) { onScreen = true; break; }
+            if (!onScreen)
+            {
+                var wa = Screen.PrimaryScreen.WorkingArea;
                 location = new Point(wa.Left + (wa.Width - NoteWidth) / 2,
                                      wa.Top + (wa.Height - NoteHeight) / 2);
+            }
 
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
@@ -1485,9 +1571,10 @@ namespace PostItNote
             // on the note (strip, border, background),
             // the right place is the text box
             Activated += (s, e) => { if (!_rolled && !ContainsFocus && _text.CanFocus) _text.Focus(); };
+            // Clicks on the strip and on the panel reach the FORM: the
+            // DragThroughPanel answers HTTRANSPARENT to the hit-test, so its
+            // own MouseDown never fires and only the form's handler is needed.
             MouseDown += NoteClickFocus;
-            _pad.MouseDown += NoteClickFocus;
-            _strip.MouseDown += NoteClickFocus;
             FormClosing += (s, e) =>
             {
             // Windows logoff/shutdown notification: saves right away
@@ -1926,7 +2013,8 @@ namespace PostItNote
         {
             int len = Math.Min(5, _text.TextLength);
             _text.Select(0, len);
-            _text.SelectionFont = new Font("Arial", 20f, FontStyle.Bold | FontStyle.Underline);
+            var tf = new Font("Arial", 20f, FontStyle.Bold | FontStyle.Underline);
+            try { _text.SelectionFont = tf; } finally { tf.Dispose(); }
             _text.SelectionColor = Color.FromArgb(200, 0, 0);
             _text.SelectionBackColor = Color.Yellow;
             _noteLinks.Add(new NoteLink { Start = 0, Len = len, Url = "https://www.google.com" });
@@ -2000,8 +2088,10 @@ namespace PostItNote
                 _appliedFont.Size != fnt.Size || _appliedFont.Style != fnt.Style)
             {
                 _text.Font = fnt;
+                if (_appliedFont != null) _appliedFont.Dispose();   // the old one is no longer used
                 _appliedFont = fnt;
             }
+            else fnt.Dispose();   // unchanged: release the copy just made
             if (_scroll != null) _scroll.NoteCol = _s.Color;
             _strip.Invalidate();
             Text = string.IsNullOrEmpty(_s.Title) ? "Post-it" : _s.Title;
@@ -2286,7 +2376,13 @@ namespace PostItNote
             var f = _text.SelectionFont;
             float size = f != null ? f.Size : _s.FontSize;
             var style = f != null ? f.Style : FontStyle.Regular;
-            try { _text.SelectionFont = new Font(fam, size, style); } catch { }
+            try
+            {
+                var nf = new Font(fam, size, style);
+                try { _text.SelectionFont = nf; }   // the box copies the format,
+                finally { nf.Dispose(); }           // it does not keep the Font object
+            }
+            catch { }
             CaptureState(); Store.Schedule();
         }
 
@@ -2296,7 +2392,13 @@ namespace PostItNote
             var f = _text.SelectionFont;
             string fam = f != null ? f.Name : _s.FontFamily;
             var style = f != null ? f.Style : FontStyle.Regular;
-            try { _text.SelectionFont = new Font(fam, size, style); } catch { }
+            try
+            {
+                var nf = new Font(fam, size, style);
+                try { _text.SelectionFont = nf; }
+                finally { nf.Dispose(); }
+            }
+            catch { }
             CaptureState(); Store.Schedule();
         }
 
@@ -2307,10 +2409,10 @@ namespace PostItNote
             var f = _text.SelectionFont;
             try
             {
-                if (f == null)
-                    _text.SelectionFont = new Font(_s.FontFamily, _s.FontSize, st0);
-                else
-                    _text.SelectionFont = new Font(f.Name, f.Size, f.Style ^ st0);
+                var nf = f == null ? new Font(_s.FontFamily, _s.FontSize, st0)
+                                   : new Font(f.Name, f.Size, f.Style ^ st0);
+                try { _text.SelectionFont = nf; }
+                finally { nf.Dispose(); }
             }
             catch { }
             CaptureState(); Store.Schedule();
@@ -2417,9 +2519,24 @@ namespace PostItNote
             try { now = _text.Rtf; } catch { return; }
             if (now == _lastState) return;
             _undoStack.Add(_lastState);
-            if (_undoStack.Count > UndoLimit) _undoStack.RemoveAt(0);
+            TrimUndo();
             _redoStack.Clear();                   // a new change empties the "redo"
             _lastState = now;
+        }
+
+        /// <summary>Keeps the undo stack within the limits: at most UndoLimit
+        /// steps and UndoCharsMax characters of RTF in total (a big note with
+        /// many images or formats could otherwise eat a lot of memory).</summary>
+        private void TrimUndo()
+        {
+            _undoChars = 0;
+            foreach (string s in _undoStack) _undoChars += s != null ? s.Length : 0;
+            while (_undoStack.Count > 1 &&
+                   (_undoStack.Count > UndoLimit || _undoChars > UndoCharsMax))
+            {
+                _undoChars -= _undoStack[0] != null ? _undoStack[0].Length : 0;
+                _undoStack.RemoveAt(0);
+            }
         }
 
         /// <summary>CTRL+Z: goes back to the state before the last change.</summary>
@@ -2445,6 +2562,7 @@ namespace PostItNote
             string next = _redoStack[_redoStack.Count - 1];
             _redoStack.RemoveAt(_redoStack.Count - 1);
             try { _undoStack.Add(_text.Rtf); } catch { }
+            TrimUndo();
             _undoing = true;
             try { _text.Rtf = next; } catch { }
             _undoing = false;
@@ -3148,7 +3266,8 @@ namespace PostItNote
         }
 
         /// <summary>Fills the list from the newest to the oldest; each row
-        /// carries the true index of the entry in the history.</summary>
+        /// carries the stable id of the entry in the history (not its
+        /// position: the history could change while the window is open).</summary>
         private void RefreshList()
         {
             List<Store.TrashItem> items = Store.LoadTrash();
@@ -3164,7 +3283,7 @@ namespace PostItNote
                 var li = new ListViewItem(t.ClosedAt.ToString("dd/MM/yyyy HH:mm"));
                 li.SubItems.Add(Brief(t.Data.Settings.Title, 60));
                 li.SubItems.Add(Brief(t.Data.Text, 120));
-                li.Tag = i;
+                li.Tag = t.Id;
                 _list.Items.Add(li);
             }
             _list.EndUpdate();
@@ -3186,17 +3305,16 @@ namespace PostItNote
             return s.Substring(0, max) + "...";
         }
 
-        private int SelectedIndex()
+        private string SelectedId()
         {
-            if (_list.SelectedItems.Count == 0) return -1;
+            if (_list.SelectedItems.Count == 0) return null;
             object tag = _list.SelectedItems[0].Tag;
-            if (tag == null) return -1;
-            return (int)tag;
+            return tag == null ? null : (string)tag;
         }
 
         private void UpdateButtons()
         {
-            bool sel = SelectedIndex() >= 0;
+            bool sel = SelectedId() != null;
             _riapri.Enabled = sel;
             _togli.Enabled = sel;
             _svuota.Enabled = _list.Items.Count > 0;
@@ -3204,12 +3322,16 @@ namespace PostItNote
 
         private void RestoreSelected()
         {
-            int i = SelectedIndex();
-            if (i < 0) return;
-            NoteData d = Store.TakeFromTrash(i);
-            if (d == null) return;
+            string id = SelectedId();
+            if (id == null) return;
+            Store.TrashItem item = Store.FindTrash(id);
+            if (item == null) { RefreshList(); return; }   // the history changed meanwhile
+            NoteData d = item.Data;
+            // the note is removed from the history ONLY after its window
+            // really opened: if something fails the entry stays where it is
             var n = new StickyNote(d);
             n.Show();
+            Store.TakeFromTrash(id);
             Store.SaveNow();
             RefreshList();
             MessageBox.Show(this,
@@ -3220,17 +3342,17 @@ namespace PostItNote
 
         private void DropSelected()
         {
-            int i = SelectedIndex();
-            if (i < 0) return;
-            List<Store.TrashItem> items = Store.LoadTrash();
-            Store.TrashItem t = items[i];
+            string id = SelectedId();
+            if (id == null) return;
+            Store.TrashItem t = Store.FindTrash(id);
+            if (t == null) { RefreshList(); return; }      // the history changed meanwhile
             if (MessageBox.Show(this,
                     "Eliminare definitivamente questa nota cancellata dallo storico?\n\n" +
                     t.ClosedAt.ToString("dd/MM/yyyy HH:mm") + "   " + Brief(t.Data.Text, 90) + "\n\n" +
                     "Dopo non sara' piu' possibile riaprire la nota.",
                     "Note cancellate", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
                 != DialogResult.Yes) return;
-            Store.DropFromTrash(i);
+            Store.DropFromTrash(id);
             RefreshList();
         }
 
@@ -3828,11 +3950,15 @@ namespace PostItNote
         public const int TrashKeep = 300;        // at most 300 deleted notes
         public const int TrashKeepDays = 60;     // ...and not older than two months
 
-        /// <summary>One entry of the history: the note and when it was closed.</summary>
+        /// <summary>One entry of the history: the note and when it was closed.
+        /// Id is a stable identifier: the history window acts on the entry by
+        /// Id, never by position, so a prune or a refresh happening in between
+        /// cannot make "Riapri"/"Togli" hit the wrong note.</summary>
         public sealed class TrashItem
         {
             public NoteData Data;
             public DateTime ClosedAt;
+            public string Id = Guid.NewGuid().ToString("N");
         }
 
         private static List<TrashItem> _trash;   // the history, once read
@@ -3862,7 +3988,14 @@ namespace PostItNote
                     if (!DateTime.TryParseExact(stamp, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture,
                                                 DateTimeStyles.None, out when))
                         when = File.GetLastWriteTime(TrashPath);
-                    _trash.Add(new TrashItem { Data = d, ClosedAt = when });
+                    _trash.Add(new TrashItem
+                    {
+                        Data = d,
+                        ClosedAt = when,
+                        // histories written by older versions have no id:
+                        // one is given now and saved at the next write
+                        Id = (string)el.Attribute("id") ?? Guid.NewGuid().ToString("N")
+                    });
                 }
                 int prima = _trash.Count;
                 PruneTrash(_trash);   // beyond TrashKeepDays days they also drop out here
@@ -3883,6 +4016,7 @@ namespace PostItNote
                 foreach (TrashItem t in LoadTrash())
                 {
                     var el = NoteElem(t.Data);
+                    el.Add(new XAttribute("id", t.Id));
                     el.Add(new XAttribute("closed", t.ClosedAt.ToString("yyyyMMdd-HHmmss")));
                     root.Add(el);
                 }
@@ -3920,14 +4054,25 @@ namespace PostItNote
             while (items.Count > TrashKeep) items.RemoveAt(0);   // the oldest are at the front
         }
 
+        /// <summary>Finds an entry of the history by its stable id
+        /// (null if the entry is no longer there).</summary>
+        public static TrashItem FindTrash(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (TrashItem t in LoadTrash())
+                if (t.Id == id) return t;
+            return null;
+        }
+
         /// <summary>Removes an entry from the history and RETURNS the note,
         /// so it can be reopened.</summary>
-        public static NoteData TakeFromTrash(int index)
+        public static NoteData TakeFromTrash(string id)
         {
             List<TrashItem> items = LoadTrash();
-            if (index < 0 || index >= items.Count) return null;
-            NoteData d = items[index].Data;
-            items.RemoveAt(index);
+            int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
+            if (i < 0) return null;
+            NoteData d = items[i].Data;
+            items.RemoveAt(i);
             SaveTrash();
             RaiseTrashChanged();
             Dbg("cestino: nota ripristinata [" + Snip(d.Text) + "] - restano " + items.Count);
@@ -3935,11 +4080,12 @@ namespace PostItNote
         }
 
         /// <summary>Removes an entry from the history without reopening anything.</summary>
-        public static void DropFromTrash(int index)
+        public static void DropFromTrash(string id)
         {
             List<TrashItem> items = LoadTrash();
-            if (index < 0 || index >= items.Count) return;
-            items.RemoveAt(index);
+            int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
+            if (i < 0) return;
+            items.RemoveAt(i);
             SaveTrash();
             RaiseTrashChanged();
             Dbg("cestino: eliminata dallo storico - restano " + items.Count);
@@ -3984,7 +4130,7 @@ namespace PostItNote
 
             if (IsSaneXml(FilePath))
             {
-                if (!TryLoadFrom(FilePath))
+                if (!TryLoadFrom(FilePath, false))
                     throw new InvalidDataException("notes.xml leggibile ma ripristino dei dati incompleto: file preservato.");
                 SeedBackup();
                 return;
@@ -3999,7 +4145,7 @@ namespace PostItNote
             {
                 string b = BackupPath(slot);
                 if (!IsSaneXml(b)) { Dbg("  copia " + slot + ": assente o illeggibile"); continue; }
-                if (!TryLoadFrom(b)) { Pending.Clear(); continue; }
+                if (!TryLoadFrom(b, true)) { Pending.Clear(); continue; }
                 QuarantineBroken(FilePath);
                 _loadFailed = true;
                 Dbg("Load: note recuperate da " + Path.GetFileName(b) + " = " + Pending.Count);
@@ -4022,7 +4168,7 @@ namespace PostItNote
             foreach (string a in arch)
             {
                 if (!IsSaneXml(a)) { Dbg("  archivio " + Path.GetFileName(a) + ": illeggibile"); continue; }
-                if (!TryLoadFrom(a)) { Pending.Clear(); continue; }
+                if (!TryLoadFrom(a, true)) { Pending.Clear(); continue; }
                 QuarantineBroken(FilePath);
                 _loadFailed = true;
                 Dbg("Load: note recuperate dall'archivio " + Path.GetFileName(a) + " = " + Pending.Count);
@@ -4084,8 +4230,12 @@ namespace PostItNote
 
         /// <summary>Reads a notes file (the definitive one or a backup copy)
         /// and puts the notes in Pending. False only if the file cannot be read
-        /// at all or if a single note is unreadable.</summary>
-        private static bool TryLoadFrom(string path)
+        /// at all. With strict=true even a single unreadable note makes the
+        /// whole load fail (used for backups and archives: there we prefer to
+        /// try another copy); with strict=false a bad note is skipped and
+        /// reported, and the healthy ones are loaded anyway (used for the main
+        /// notes.xml: one damaged note must not keep the user without notes).</summary>
+        private static bool TryLoadFrom(string path, bool strict)
         {
             try
             {
@@ -4104,7 +4254,12 @@ namespace PostItNote
                 foreach (var el in root.Elements("note"))
                 {
                     var d = ReadNote(el);
-                    if (d == null) throw new InvalidDataException("Biglietto illeggibile in " + path);
+                    if (d == null)
+                    {
+                        if (strict) throw new InvalidDataException("Biglietto illeggibile in " + path);
+                        Dbg("Load: biglietto illeggibile saltato in " + Path.GetFileName(path));
+                        continue;
+                    }
                     Pending.Add(d);
                 }
                 Dbg("Load: Pending = " + Pending.Count);
@@ -4192,7 +4347,16 @@ namespace PostItNote
             try
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, false))
-                    return k != null && k.GetValue("PostItNote") != null;
+                {
+                    if (k == null) return false;
+                    string v = k.GetValue("PostItNote") as string;
+                    if (string.IsNullOrEmpty(v)) return false;
+                    // The checkbox is "on" only if the Run key really points to
+                    // this exe: if the program was moved or renamed, the old key
+                    // is stale and the checkbox must show "off".
+                    return string.Equals(v.Trim('"'), Application.ExecutablePath,
+                                         StringComparison.OrdinalIgnoreCase);
+                }
             }
             catch (Exception ex) { Store.Dbg("autostart: lettura registro non riuscita: " + ex.Message); return false; }
         }
