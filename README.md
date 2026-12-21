@@ -1,4 +1,4 @@
-# Post-it Note (v1.16.9)
+# Post-it Note (v1.16.10)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
@@ -27,9 +27,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
   desktop" (stays greyed out if the PC has only one virtual desktop),
   "Registro di debug" (turns the debug.log diagnostics on/off),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.9)"** (release
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.10)"** (release
   number, data folder and counts: see New in v1.6), "Esci". The icon
-  tooltip shows the version number ("Post-it v1.16.9 - doppio clic per un
+  tooltip shows the version number ("Post-it v1.16.10 - doppio clic per un
   nuovo biglietto").
 - Properties window (from the tray): pastel colour (yellow, green, light blue,
   purple) chosen by clicking the **dot or the coloured square next to it**,
@@ -42,7 +42,8 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Adatta altezza automaticamente" (checked: the window follows the text, and if
   the text is taller than the screen the vertical bar appears) and
   "Adatta altezza al testo" (single step), "Sempre in primo piano"
-  (checked: the note is not covered by any window) and
+  (checked: the note is not covered by any window), "Duplica nota" (makes an
+  identical copy of the note, see New in v1.16.10) and
   "Chiudi post-it".
 - Right click ON SELECTED TEXT (the click must land on the selection) →
   menu with the relevant commands: "Taglia", "Copia", "Incolla" (grey if the
@@ -92,6 +93,21 @@ with a **double click on the icon** a post-it appears on the desktop.
 - Single instance: a second copy of the exe is not started
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
+
+## New in v1.16.10 (21/12/2026) - "Duplica nota" in the menu of each post-it
+
+### What's new
+
+- **"Duplica nota"**: a new entry in the right-click menu of every post-it
+  (between "Sempre in primo piano" and "Chiudi post-it"). It creates a
+  "daughter" copy of the note, **exactly as it is at that moment**: the same
+  text with all its formats and links, the same colour, transparency, font,
+  size and rolled state. The copy opens next to the parent, offset by a few
+  pixels so that both are visible, on the same screen (if the offset would
+  push it off screen, it opens on the other side). From that moment on the
+  two notes are completely independent: writing in one never changes the
+  other. The copy is saved immediately in `notes.xml` and in the newest
+  backup, like every new note.
 
 ## New in v1.16.9 (18/12/2026) - code review: multi-monitor positions, history by id, resources released
 

@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PostItNote")]
 [assembly: System.Reflection.AssemblyProduct("PostItNote")]
-[assembly: System.Reflection.AssemblyVersion("1.16.9.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.16.9.0")]
+[assembly: System.Reflection.AssemblyVersion("1.16.10.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.16.10.0")]
 
 namespace PostItNote
 {
@@ -102,6 +102,11 @@ namespace PostItNote
     //       ...) are compiled only into the test build (/define:DEBUG); the
     //       exe is DPI-aware (app.manifest) and the version number is read
     //       from the assembly, so it is no longer written in three places.
+    // v1.16.10: "Duplica nota" in the menu of each post-it: the note is
+    //       copied exactly as it is at that moment (text with formats and
+    //       links, color, transparency, font, size, rolled state) and the
+    //       copy opens next to the parent, slightly offset, on the same
+    //       screen; the two notes are then completely independent.
     // ---------------------------------------------------------------------
 
     static class Program
@@ -115,7 +120,7 @@ namespace PostItNote
             System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
         /// <summary>Release date, day/month/year format.</summary>
-        public const string VersioneData = "18/12/2026";
+        public const string VersioneData = "21/12/2026";
 
         [STAThread]
         static void Main()
@@ -2068,9 +2073,47 @@ namespace PostItNote
             _topItem.CheckedChanged += (s, e) => SetOnTop(_topItem.Checked);
             _menu.Items.Add(_topItem);
 
+            // --- duplicate: a "daughter" copy of this note, identical to
+            //     how it is right now, opened next to the parent ---
+            _menu.Items.Add(new ToolStripMenuItem("Duplica nota", null,
+                                                  (s, e) => DuplicateNote()));
+
             _menu.Items.Add("Chiudi post-it", null, (s, e) => Close());
 
             ContextMenuStrip = _menu;
+        }
+
+        /// <summary>
+        /// "Duplica nota": creates a "daughter" copy of this note, exactly
+        /// as it is at this moment (text with formats and links, color,
+        /// transparency, font, size, rolled state). The copy opens next to
+        /// the parent, offset by a few pixels so that both are visible on
+        /// the same screen; from that moment on the two notes are
+        /// completely independent of each other.
+        /// </summary>
+        private void DuplicateNote()
+        {
+            CaptureState();
+            var d = Snapshot();
+
+            // the copy is offset with respect to the parent; if it would go
+            // outside the screen of the parent, the offset is mirrored to
+            // the opposite side (and in any case the copy is kept inside)
+            var wa = Screen.FromRectangle(Bounds).WorkingArea;
+            int dx = 28, dy = 28;
+            if (d.Left + dx + d.Width > wa.Right) dx = -28;
+            if (d.Top + dy + d.Height > wa.Bottom) dy = -28;
+            d.Left = Math.Max(wa.Left, Math.Min(d.Left + dx, wa.Right - d.Width));
+            d.Top = Math.Max(wa.Top, Math.Min(d.Top + dy, wa.Bottom - d.Height));
+
+            var n = new StickyNote(d);
+            n.Show();
+            n.ShowOnEveryDesktop();
+            n.RaiseAboveEverything();
+            Store.SaveNow();
+            Store.BackupNow();
+            Store.Dbg("nota#" + NoteId + " duplicata in nota#" + n.NoteId +
+                      " (" + d.Left + "," + d.Top + ")");
         }
 
         private void ApplyAll()
