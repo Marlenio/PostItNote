@@ -107,6 +107,9 @@ namespace PostItNote
     //       links, color, transparency, font, size, rolled state) and the
     //       copy opens next to the parent, slightly offset, on the same
     //       screen; the two notes are then completely independent.
+    //       Also: a small "x" on the right of the title strip closes that
+    //       post-it with one click, without opening the menu (same result as
+    //       "Chiudi post-it": the content goes into the deleted-notes history).
     // ---------------------------------------------------------------------
 
     static class Program
@@ -782,6 +785,16 @@ namespace PostItNote
                 n.TestMenu();
             }
 
+            // test switch: "--testclose" opens an empty note, checks the "x"
+            // on the right of its strip (position, pointer test, also when
+            // rolled) and simulates the click: the note closes and, being
+            // empty, does not go into the history of deleted notes
+            if (cmd.Length > 1 && cmd[1] == "--testclose")
+            {
+                var n = NewNote();
+                n.TestCloseButton();
+            }
+
             // test switch: "--top 1|0" opens a note and
             // turns "always on top" on/off (tests the
             // right-button menu item, the window and the save to file)
@@ -1266,6 +1279,8 @@ namespace PostItNote
 
         private const int GRIP = 8; // thickness of the "resize" borders
         private const int StripHeight = 18; // height of the strip at the top of the note
+        private const int CloseSize = 16;   // side of the "x" that closes the note (on the strip)
+        private const int CloseMargin = 2;  // distance of the "x" from the right edge of the strip
         // "magnetic" windows: within this distance the side being
         // brought near an edge snaps to it (in pixels)
         private const int SNAP = 14;
@@ -1278,6 +1293,8 @@ namespace PostItNote
         private readonly DragThroughPanel _strip;
         private readonly DragThroughPanel _pad;
         private ScrollIcon _scroll;          // scroll icon on the strip: rolls/unrolls
+        private CloseIcon _close;            // "x" on the right of the strip: closes this note
+        private ToolTip _closeTip;           // "Chiudi post-it" hint over the "x"
         private bool _rolled;                // true = rolled note (only the strip is visible)
         private bool _layoutReady;
         private bool _scrollUpdateQueued;
@@ -1416,8 +1433,11 @@ namespace PostItNote
             {
                 string t = _s.Title ?? "";
                 if (t.Length == 0) return;
-                // the title stays centered but leaves the icon space free
-                Rectangle tr = new Rectangle(20, 0, Math.Max(0, _strip.Width - 20), _strip.Height);
+                // the title stays centered but leaves the icon space free on
+                // BOTH sides: the scroll on the left, the "x" on the right
+                Rectangle tr = new Rectangle(20, 0,
+                                  Math.Max(0, _strip.Width - 20 - (CloseSize + CloseMargin)),
+                                  _strip.Height);
                 TextRenderer.DrawText(e.Graphics, t, TitleFont(), tr,
                                       Color.FromArgb(60, 50, 20),
                                       TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
@@ -1427,7 +1447,7 @@ namespace PostItNote
             // the title is drawn (it is not a control), so without
             // this invalidation the old pixels stayed in place
             // and the text seemed "frozen" instead of re-centering.
-            _strip.SizeChanged += (s, e) => _strip.Invalidate();
+            _strip.SizeChanged += (s, e) => { _strip.Invalidate(); PlaceCloseIcon(); };
 
             // "scroll" icon at the top left on the strip: clicking it
             // the post-it rolls up (only the strip stays visible) or unrolls
@@ -1436,8 +1456,22 @@ namespace PostItNote
             _scroll.Click += (s, e) => ToggleRoll();
             _strip.Controls.Add(_scroll);
 
+            // "x" at the top right of the strip: one click closes THIS
+            // post-it, without opening the menu with the right button
+            _close = new CloseIcon();
+            _close.Click += (s, e) => CloseFromStrip();
+            _strip.Controls.Add(_close);
+
             Controls.Add(_pad);
             Controls.Add(_strip);
+            // the strip takes its real width only when it is docked:
+            // the "x" is placed after, so it really sticks to the right edge
+            PlaceCloseIcon();
+            _closeTip = new ToolTip();
+            _closeTip.SetToolTip(_close, "Chiudi post-it");
+            // the ToolTip is a component, not a control: it is released
+            // together with the window
+            Disposed += (s, e) => { if (_closeTip != null) _closeTip.Dispose(); };
 
             // restoring size and text of a saved note
             if (data != null)
@@ -1594,6 +1628,35 @@ namespace PostItNote
         private void NoteClickFocus(object sender, MouseEventArgs e)
         {
             if (_text.CanFocus) _text.Focus();
+        }
+
+        /// <summary>
+        /// Keeps the "x" stuck to the right edge of the strip: the strip is
+        /// drawn (its title is not a control) and changes width with the
+        /// note, so the position of the button is worked out again every time
+        /// the strip changes (resize, roll up, new title).
+        /// </summary>
+        private void PlaceCloseIcon()
+        {
+            if (_close == null || _strip == null) return;
+            var p = new Point(Math.Max(20, _strip.Width - CloseSize - CloseMargin),
+                              Math.Max(0, (_strip.Height - CloseSize) / 2));
+            if (_close.Location != p || _close.Width != CloseSize || _close.Height != CloseSize)
+            {
+                _close.Size = new Size(CloseSize, CloseSize);
+                _close.Location = p;
+            }
+        }
+
+        /// <summary>
+        /// Closes this post-it from the "x" on the strip: exactly what
+        /// "Chiudi post-it" does in the menu. The content goes into the
+        /// history of deleted notes, so it can be recovered from the tray bar.
+        /// </summary>
+        private void CloseFromStrip()
+        {
+            Store.Dbg("nota#" + NoteId + " chiusura dalla x della barra");
+            Close();
         }
 
         /// <summary>Sets the note text (also used by the automatic test).</summary>
@@ -2136,6 +2199,8 @@ namespace PostItNote
             }
             else fnt.Dispose();   // unchanged: release the copy just made
             if (_scroll != null) _scroll.NoteCol = _s.Color;
+            if (_close != null) { _close.NoteCol = _s.Color; _close.Invalidate(); }
+            PlaceCloseIcon();   // the strip may have changed width
             _strip.Invalidate();
             Text = string.IsNullOrEmpty(_s.Title) ? "Post-it" : _s.Title;
             Opacity = _s.Opacity;
@@ -2161,6 +2226,30 @@ namespace PostItNote
             _topItem.PerformClick();       // second click: turns it off again
             Store.Dbg("nota#" + NoteId + " dopo il secondo clic: spuntata=" + _topItem.Checked +
                       " TopMost=" + TopMost);
+        }
+
+        /// <summary>
+        /// Automatic test of the "x" on the strip: says where it is, checks
+        /// that the pointer test treats it as a clickable zone (not as the
+        /// bar to drag) and simulates the click: the note must close and
+        /// leave the registry of the open notes.
+        /// </summary>
+        public void TestCloseButton()
+        {
+            Store.Dbg("nota#" + NoteId + " x barra: presente=" + (_close != null) +
+                      " rect=" + (_close != null ? _close.Bounds.ToString() : "-") +
+                      " barra=" + _strip.Width + "x" + _strip.Height +
+                      " finestra=" + ClientSize.Width + "x" + ClientSize.Height);
+            if (_close == null) return;
+            Point c = new Point(_close.Left + _close.Width / 2, _close.Top + _close.Height / 2);
+            Store.Dbg("nota#" + NoteId + " hit-test centro x = " + HitTest(c) + " (1=cliccabile, 2=barra)");
+            if (!_rolled) ToggleRoll();
+            Store.Dbg("nota#" + NoteId + " arrotolata: hit-test centro x = " + HitTest(c) + " (1=cliccabile)");
+            if (_rolled) ToggleRoll();
+            int prima = Store.OpenNotes.Count;
+            CloseFromStrip();
+            Store.Dbg("nota#" + NoteId + " clic sulla x: note prima=" + prima +
+                      " dopo=" + Store.OpenNotes.Count + " finestra distrutta=" + IsDisposed);
         }
 
         /// <summary>
@@ -2744,13 +2833,13 @@ namespace PostItNote
 
         private int HitTest(Point p)
         {
-            // the scroll icon is clickable (roll/unroll): it must not be
+            // the scroll icon and the "x" are clickable: they must not be
             // treated as title bar nor as resize border
-            Rectangle icon = RectangleToClient(_scroll.RectangleToScreen(_scroll.ClientRectangle));
-            if (icon.Contains(p)) return HTCLIENT;
+            if (IsOnControl(_scroll, p)) return HTCLIENT;
+            if (IsOnControl(_close, p)) return HTCLIENT;
 
             // from a rolled note only the strip stays visible: no resize
-            // borders, everything is dragged (except the icon)
+            // borders, everything is dragged (except the two icons)
             if (_rolled) return HTCAPTION;
 
             int w = ClientSize.Width, h = ClientSize.Height;
@@ -2766,6 +2855,20 @@ namespace PostItNote
 
             // everything else is "title bar": it is dragged
             return HTCAPTION;
+        }
+
+        /// <summary>true when the point (in client coordinates of the post-it)
+        /// falls on one of the small icons of the strip. The strip answers
+        /// "transparent" to the pointer test, so the window has to know by
+        /// itself where the icons are.</summary>
+        private bool IsOnControl(Control c, Point p)
+        {
+            if (c == null || !c.Visible) return false;
+            try
+            {
+                return RectangleToClient(c.RectangleToScreen(c.ClientRectangle)).Contains(p);
+            }
+            catch { return false; }   // window being destroyed: no icon
         }
 
         /// <summary>
@@ -3189,6 +3292,71 @@ namespace PostItNote
             p.AddArc(x, y + h - d, d, d, 90, 90);
             p.CloseFigure();
             return p;
+        }
+    }
+
+    /// <summary>
+    /// Small "x" at the right end of the title strip of a post-it: one click
+    /// closes THAT note, without first clicking on the note and choosing
+    /// "Chiudi post-it" in the menu. It is drawn (no images): a thin cross
+    /// that gets a warm disc behind it when the pointer goes over it, so it
+    /// is clear that it can be clicked.
+    /// </summary>
+    sealed class CloseIcon : Control
+    {
+        /// <summary>Colour of the post-it: the background follows the strip.</summary>
+        public NoteColor NoteCol;
+
+        private bool _hover;    // pointer over the "x"
+        private bool _down;     // left button pressed on it
+
+        public CloseIcon()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+            Size = new Size(16, 16);
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            base.OnMouseEnter(e); _hover = true; Invalidate();
+        }
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            base.OnMouseLeave(e); _hover = false; _down = false; Invalidate();
+        }
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left) { _down = true; Invalidate(); }
+        }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (_down) { _down = false; Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Color bg = NoteCol != null ? NoteCol.Strip : Color.FromArgb(255, 235, 130);
+            using (var b = new SolidBrush(bg)) g.FillRectangle(b, ClientRectangle);
+            if (_hover)
+            {
+                // warm disc behind the cross: the button is ready to close
+                Color hot = _down ? Color.FromArgb(206, 70, 58) : Color.FromArgb(226, 120, 100);
+                using (var b = new SolidBrush(Color.FromArgb(95, hot))) g.FillEllipse(b, 1, 1, 14, 14);
+            }
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color ink = _hover ? Color.FromArgb(140, 34, 26) : Color.FromArgb(60, 50, 20);
+            using (var pen = new Pen(ink, 1.6f))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                g.DrawLine(pen, 5, 5, 11, 11);
+                g.DrawLine(pen, 11, 5, 5, 11);
+            }
         }
     }
 

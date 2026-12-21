@@ -12,8 +12,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   in the CENTER of the screen (on PCs with more than one monitor, the one where
   the pointer is) and brought in front of all other windows open at that moment
   (it can still be covered afterwards; it does not stay pinned on top).
-- Post-it without borders: drag it from the top strip (the title one) or from the
-  outer edge; resize it from the right edge, the bottom edge or the bottom-right
+- Post-it without borders: drag it from the top strip (the title one, anywhere
+  except on the two small icons at its ends) or from the outer edge; resize it
+  from the right edge, the bottom edge or the bottom-right
   corner (minimum size 140x44). While dragging, the post-it snaps to the screen
   edges and to the sides of other post-it notes ("Finestre magnetiche" option in
   the tray menu).
@@ -21,6 +22,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   (only the title strip stays visible) and the icon changes from an open
   scroll to a rolled scroll; a second click **reopens** it at the original size
   and the icon goes back to open (see New in v1.16.4).
+- "x" on the strip (top right): one click **closes** that post-it, exactly what
+  "Chiudi post-it" does in the right-click menu; the content of the note goes
+  into the history of deleted notes (see New in v1.16.10).
 - Writing area: the vertical scrollbar appears by itself when the
   text does not fit, and disappears when the text fits again (see New in v1.5).
 - Tray menu: "Nuovo post-it", "Proprieta" (settings for NEW windows),
@@ -94,7 +98,7 @@ with a **double click on the icon** a post-it appears on the desktop.
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
 
-## New in v1.16.10 (21/12/2026) - "Duplica nota" in the menu of each post-it
+## New in v1.16.10 (21/12/2026) - "Duplica nota" in the menu and a small "x" on the title strip
 
 ### What's new
 
@@ -108,6 +112,15 @@ with a **double click on the icon** a post-it appears on the desktop.
   two notes are completely independent: writing in one never changes the
   other. The copy is saved immediately in `notes.xml` and in the newest
   backup, like every new note.
+- **A small "x" on the right of the title strip closes that post-it** with one
+  click: no need to click on the note and pick "Chiudi post-it" from the menu.
+  It does exactly the same thing, so the content of the note goes into the
+  history of deleted notes and can still be recovered from the tray bar. The
+  "x" stays visible also when the note is rolled up, follows the right edge
+  when the note is resized, and shows a warm colour under the cross when the
+  pointer goes over it. The rest of the strip keeps dragging the window as
+  before, and the title is centered in the space left free between the scroll
+  and the "x".
 
 ## New in v1.16.9 (18/12/2026) - code review: multi-monitor positions, history by id, resources released
 
@@ -888,11 +901,17 @@ hatched drawing.
 
 ### Test build (since v1.16.9)
 The command-line test switches (`--new`, `--desktest`, `--dumpmenu`, `--top`,
-`--testtext`, `--testfit`, `--testundo`, `--testtransp`, `--testpaste`, ...)
+`--testtext`, `--testfit`, `--testundo`, `--testtransp`, `--testpaste`,
+`--testclose`, ...)
 are compiled ONLY into the test build: add `/define:DEBUG` to the command
 above (and use a different `/out:`, e.g. `PostItNote_test.exe`). The
 production exe does not contain them; `--esci` (graceful exit of the running
 instance) is always present.
+
+`--testclose` (since v1.16.10) opens an empty note, writes in `debug.log` where
+its "x" is (position, and the pointer test on it, also when the note is rolled
+up) and simulates the click: the note must close and leave the registry. Being
+empty, it does not go into the history of deleted notes.
 
 ## Running
 Double click on `PostItNote.exe` (the app stays in the tray bar).
