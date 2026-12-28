@@ -1,4 +1,4 @@
-# Post-it Note (v1.16.10)
+# Post-it Note (v1.16.11)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
@@ -17,7 +17,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   from the right edge, the bottom edge or the bottom-right
   corner (minimum size 140x44). While dragging, the post-it snaps to the screen
   edges and to the sides of other post-it notes ("Finestre magnetiche" option in
-  the tray menu).
+  the tray menu). The post-it **never moves by itself**: growing with the text it
+  stops at the edge of the screen, where the vertical scrollbar takes over, and
+  the height given to it by hand is kept (see New in v1.16.11).
 - Scroll on the strip (top left): one click **rolls up** the post-it
   (only the title strip stays visible) and the icon changes from an open
   scroll to a rolled scroll; a second click **reopens** it at the original size
@@ -31,9 +33,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
   desktop" (stays greyed out if the PC has only one virtual desktop),
   "Registro di debug" (turns the debug.log diagnostics on/off),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.10)"** (release
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.11)"** (release
   number, data folder and counts: see New in v1.6), "Esci". The icon
-  tooltip shows the version number ("Post-it v1.16.10 - doppio clic per un
+  tooltip shows the version number ("Post-it v1.16.11 - doppio clic per un
   nuovo biglietto").
 - Properties window (from the tray): pastel colour (yellow, green, light blue,
   purple) chosen by clicking the **dot or the coloured square next to it**,
@@ -97,6 +99,60 @@ with a **double click on the icon** a post-it appears on the desktop.
 - Single instance: a second copy of the exe is not started
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
+
+## New in v1.16.11 (28/12/2026) - a note never moves by itself: no more jumps to the top of the screen
+
+### What's new
+
+- **The note no longer jumps to the top of the screen.** With a lot of text the
+  window used to be lifted to the top edge to make room for its own height, and
+  that position was then saved: on reopening the note was at the top again, and
+  dragging it back was useless because it happened again. Now the top-left
+  corner **never moves**: not while typing, not with "Adatta altezza al testo",
+  not when the note is restored or unrolled.
+- **The height stops at the space really available** below the note (and at the
+  height of the screen): the text that does not fit is handled by the **vertical
+  scrollbar**, which appears by itself. This also happens with
+  "Adatta altezza automaticamente" and "Adatta altezza al testo" turned off.
+- **The window can always be resized again.** A note saved taller than the
+  screen (for example on a bigger monitor) came back with its bottom edge, and
+  therefore its resize grip, below the edge of the screen: it could no longer be
+  grabbed. The saved height is now limited to what the screen really holds, and
+  the same limit is given to Windows while resizing by hand, so the bottom edge
+  always stays inside the screen. The width is limited the same way.
+- **Positions are preserved**: closing and reopening a note brings it back
+  exactly where it was, with the same size (within the limits above).
+- **The height you set by hand is yours to keep.** At the end of a manual
+  resize the automatic fitting used to lengthen the note again: a note with a
+  lot of text went back to the bottom edge of the screen as soon as the mouse
+  was released, so **reducing its height was impossible**. Now the height given
+  by hand stays, it is saved in `notes.xml` (attribute `hman`) and survives a
+  restart; the vertical scrollbar takes over the text that no longer fits. The
+  automatic fitting takes over again when the text changes, when the width
+  changes, or when "Adatta altezza al testo" is used.
+- **The limit follows the work area**, that is the screen without the taskbar:
+  if the taskbar becomes taller, the notes that would end under it are shortened
+  to fit (their position does not move), and notes with a lot of text grow back
+  by themselves when there is room again.
+
+### Notes for the existing notes
+
+The first start of this version rewrites the size of the notes that were saved
+taller than the screen (their position is left untouched). The previous
+`notes.xml` is always preserved in the backup copies and in the daily archive.
+
+### Automatic tests
+
+New switches in the test build: `--testbig` (a note near the bottom of the
+screen filled with much more text than the space available: it must not move,
+its bottom edge must stay on screen and the scrollbar must appear),
+`--testresize` (a note whose bottom edge is dragged far below the screen: the
+height must stop at the edge of the screen) and `--testshrink` (a note filled
+with a lot of text, at its maximum height, whose bottom edge is dragged up: the
+height must stay where the user left it, with the scrollbar taking over;
+`--testshrink keep` leaves the note open so the saved `hman` attribute and the
+restart can be checked). `--droptest` closes without a trace the notes left over
+by the tests. None of them leaves anything in the history of deleted notes.
 
 ## New in v1.16.10 (21/12/2026) - "Duplica nota" in the menu and a small "x" on the title strip
 
@@ -902,7 +958,7 @@ hatched drawing.
 ### Test build (since v1.16.9)
 The command-line test switches (`--new`, `--desktest`, `--dumpmenu`, `--top`,
 `--testtext`, `--testfit`, `--testundo`, `--testtransp`, `--testpaste`,
-`--testclose`, ...)
+`--testclose`, `--testbig`, `--testresize`, ...)
 are compiled ONLY into the test build: add `/define:DEBUG` to the command
 above (and use a different `/out:`, e.g. `PostItNote_test.exe`). The
 production exe does not contain them; `--esci` (graceful exit of the running
@@ -912,6 +968,14 @@ instance) is always present.
 its "x" is (position, and the pointer test on it, also when the note is rolled
 up) and simulates the click: the note must close and leave the registry. Being
 empty, it does not go into the history of deleted notes.
+
+`--testbig` and `--testresize` (since v1.16.11) check that a note never moves by
+itself: the first puts a note near the bottom of the screen and fills it with
+much more text than the space available (the position must not change, the
+bottom edge must stay on screen, the vertical scrollbar must appear); the second
+leaves a note open 20 seconds so its bottom edge can be dragged far below the
+screen (the height must stop at the edge of the screen). Both close their note
+without leaving any trace.
 
 ## Running
 Double click on `PostItNote.exe` (the app stays in the tray bar).

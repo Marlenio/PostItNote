@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PostItNote")]
 [assembly: System.Reflection.AssemblyProduct("PostItNote")]
-[assembly: System.Reflection.AssemblyVersion("1.16.10.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.16.10.0")]
+[assembly: System.Reflection.AssemblyVersion("1.16.11.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.16.11.0")]
 
 namespace PostItNote
 {
@@ -110,6 +110,26 @@ namespace PostItNote
     //       Also: a small "x" on the right of the title strip closes that
     //       post-it with one click, without opening the menu (same result as
     //       "Chiudi post-it": the content goes into the deleted-notes history).
+    // v1.16.11: a note NEVER MOVES BY ITSELF. Before, when the text was taller
+    //       than the screen the window was lifted to the top of the screen to
+    //       make room (and that position was saved): now the top-left corner
+    //       stays exactly where it was, the height stops at the space really
+    //       available below it, and the vertical scrollbar takes over the text
+    //       that does not fit. The saved height is limited the same way when a
+    //       note is restored (so a note saved on a bigger screen no longer ends
+    //       up with its bottom edge, and its resize grip, off screen), and the
+    //       same limit is given to Windows while resizing by hand: the bottom
+    //       edge always stays inside the screen, so the window can always be
+    //       resized again.
+    //       Also: the HEIGHT the user gives by hand is respected. Before, at the
+    //       end of a manual resize the automatic fitting lengthened the note
+    //       again: a note with a lot of text went back to the bottom edge of the
+    //       screen as soon as the mouse was released, so reducing its height was
+    //       impossible. Now the height chosen by hand stays, is saved in
+    //       notes.xml (attribute "hman") and survives a restart; the vertical
+    //       scrollbar takes over the text that no longer fits. The fitting takes
+    //       over again when the text changes, when the width changes, or with
+    //       "Adatta altezza al testo".
     // ---------------------------------------------------------------------
 
     static class Program
@@ -795,6 +815,56 @@ namespace PostItNote
                 n.TestCloseButton();
             }
 
+            // test switch: "--testbig" opens a note, puts it near the bottom of
+            // the screen and fills it with much more text than the space
+            // available: the note must NOT move, its bottom edge must stay on
+            // screen and the scrollbar must take over. The note is then closed
+            // without leaving any trace (not even in the history)
+            if (cmd.Length > 1 && cmd[1] == "--testbig")
+            {
+                var n = NewNote();
+                n.TestBigText();
+            }
+
+            // test switch: "--testresize" opens an empty note at a known
+            // position and keeps it open 20 seconds: the test script drags its
+            // bottom edge far below the screen, and the note must stop at the
+            // edge of the work area (its grip must never get lost). Then the
+            // note is closed without leaving any trace
+            if (cmd.Length > 1 && cmd[1] == "--testresize")
+            {
+                var n = NewNote();
+                n.TestResizeHelper();
+            }
+
+            // test switch: "--testshrink" opens a note filled with a lot of text
+            // (the automatic fitting takes it to the maximum height available)
+            // and keeps it open 20 seconds: the script drags its bottom edge up.
+            // The height must stay where the user left it, with the vertical
+            // scrollbar taking over the text. Then the note is closed without
+            // leaving any trace
+            if (cmd.Length > 1 && cmd[1] == "--testshrink")
+            {
+                var n = NewNote();
+                // "--testshrink keep": the note is NOT closed automatically, the
+                // script checks it in notes.xml and restarts the app to see that
+                // the height chosen by hand survives
+                n.TestShrinkHelper(cmd.Length > 2 && cmd[2] == "keep");
+            }
+
+            // test switch: "--droptest" closes without leaving any trace the
+            // notes left open by the tests (they contain only the filler text
+            // "riga di prova numero ..."): used to clean up after a test run
+            if (cmd.Length > 1 && cmd[1] == "--droptest")
+            {
+                var junk = new List<StickyNote>();
+                foreach (StickyNote n in Store.OpenNotes)
+                    if (n.IsTestContent()) junk.Add(n);
+                foreach (StickyNote n in junk) n.CloseForTest();
+                Store.Dbg("droptest: note di prova chiuse = " + junk.Count +
+                          ", note rimaste = " + Store.OpenNotes.Count);
+            }
+
             // test switch: "--top 1|0" opens a note and
             // turns "always on top" on/off (tests the
             // right-button menu item, the window and the save to file)
@@ -1269,6 +1339,7 @@ namespace PostItNote
         private const int WM_NCLBUTTONDBLCLK = 0x00A3;
         private const int WM_CONTEXTMENU = 0x007B;
         private const int WM_MOVING = 0x0216;    // move in progress (dragging)
+        private const int WM_GETMINMAXINFO = 0x0024;  // Windows asks the size limits
         private const int WM_ENTERSIZEMOVE = 0x0231;  // start of border/corner drag
         private const int WM_EXITSIZEMOVE = 0x0232;   // end of the drag
         private const int HTCLIENT = 1;
@@ -1288,6 +1359,15 @@ namespace PostItNote
         [StructLayout(LayoutKind.Sequential)]
         private struct NativeRect { public int Left, Top, Right, Bottom; }
 
+        // MINMAXINFO: the limits Windows applies while the user resizes the
+        // window by hand (the fields we care about are the last two).
+        // The layout must match the Win32 structure EXACTLY: five points.
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MinMaxInfo
+        {
+            public Point Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize;
+        }
+
         private readonly NoteSettings _s;   // settings of THIS post-it
         private readonly NoteTextBox _text;
         private readonly DragThroughPanel _strip;
@@ -1300,6 +1380,9 @@ namespace PostItNote
         private bool _scrollUpdateQueued;
         private bool _updatingScrollBars;
         public bool RestoreCompleted { get; private set; }
+        // a note created by the automatic tests closes without leaving traces
+        // (it does not go into the history of deleted notes)
+        private bool _testNoTrace;
         private int _unrollH;                // inner height to restore when unrolling
         private Font _titleFont;             // font of the drawn title
         private bool _titleFontBold = false; // bold currently applied
@@ -1476,8 +1559,22 @@ namespace PostItNote
             // restoring size and text of a saved note
             if (data != null)
             {
-                ClientSize = new Size(Math.Max(data.Width, MinimumSize.Width),
-                                      Math.Max(data.Height, MinimumSize.Height));
+                // the saved size is limited to what the screen really holds
+                // below/around the saved position: a note saved on a bigger
+                // screen (or taller than the screen) does not come back with
+                // its bottom edge, and its resize grip, off screen.
+                // The position is NOT touched: the note reopens where it was.
+                var wa = Screen.FromPoint(location).WorkingArea;
+                int w = Math.Max(MinimumSize.Width, Math.Min(data.Width, wa.Width));
+                int h = Math.Max(MinimumSize.Height, Math.Min(data.Height, MaxClientHeight()));
+                ClientSize = new Size(w, h);
+                // the height the user chose by hand is restored as such: the
+                // automatic fitting will not lengthen the note again
+                _manualH = data.ManualHeight;
+                if (w != data.Width || h != data.Height)
+                    Store.Dbg("creata nota DA FILE: dimensione " + data.Width + "x" + data.Height +
+                              " limitata a " + w + "x" + h + " (schermo " + wa.Width + "x" +
+                              wa.Height + " dalla posizione " + location.X + "," + location.Y + ")");
                 // Keeps the plain text even if the RTF restore fails.
                 _text.Text = data.Text ?? "";
                 _restoreRtf = data.Rtf ?? "";
@@ -1533,6 +1630,15 @@ namespace PostItNote
                 // note STAYS in the file: the closing of the window is not
                 // a user intent and the note must be found
                 // again at the next startup
+                // a note opened by the automatic tests leaves no trace: it does
+                // not go into the history of deleted notes
+                if (_testNoTrace)
+                {
+                    Store.Dbg("nota#" + NoteId + " chiusa dal test: nessun storico");
+                    Store.OpenNotes.Remove(this);
+                    Store.SaveAll();
+                    return;
+                }
                 if (Store.Exiting) { Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file"); return; }
                 Store.Dbg("nota#" + NoteId + " chiusa: rimossa dal registro");
                 // the content of the note the user closed goes into the
@@ -1553,6 +1659,11 @@ namespace PostItNote
                 if (_updatingScrollBars) return;
                 PushUndo();
                 CaptureState();
+                // a change of text gives the word back to the automatic fitting:
+                // the height chosen by hand is no longer "the" height.
+                // While restoring the note this does NOT happen (the layout is
+                // not ready yet), so the height saved with the note survives.
+                if (_layoutReady) _manualH = false;
                 Store.Dbg("TextChanged nota#" + NoteId + " len=" + _lastTyped.Length);
                 AutoFitHeight();
                 Store.Schedule();
@@ -1707,6 +1818,14 @@ namespace PostItNote
         // by the automatic fitting, which after the release intervenes only
         // to make room for text that would not fit
         private bool _userSizing = false;
+        // size of the window when the user started dragging a border/corner
+        private int _sizeStartW, _sizeStartH;
+        // true when the HEIGHT is the one the user chose by hand: the automatic
+        // fitting keeps its hands off it (the vertical scrollbar takes over the
+        // text that no longer fits). It is saved in notes.xml, so the height
+        // chosen by hand survives a restart; it goes back to false when the
+        // text changes, when the width changes or with "Adatta altezza al testo"
+        private bool _manualH;
 
         // space below the last written line: very few pixels, so the
         // window ends flush with the writing without an empty line at the bottom
@@ -1828,17 +1947,36 @@ namespace PostItNote
         }
 
 
-        /// <summary>Changes the inner height, staying within the screen.</summary>
+        /// <summary>
+        /// Biggest inner height the note can have WITHOUT moving: the space
+        /// really still available below its top edge, and in any case the
+        /// height of the screen it is on. This way the bottom edge (and its
+        /// resize grip) always stay inside the screen; what does not fit is
+        /// taken over by the vertical scrollbar of the text.
+        /// </summary>
+        private int MaxClientHeight()
+        {
+            var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
+            int available = wa.Bottom - Math.Max(Top, wa.Top);
+            return Math.Max(MinimumSize.Height, Math.Min(wa.Height, available));
+        }
+
+        /// <summary>
+        /// Changes the inner height. The window NEVER moves: the height stops
+        /// at the space available below the top edge. Before, when the bottom
+        /// edge would have gone off screen the note was lifted to the top of
+        /// the screen, and that position was then saved: a note with a lot of
+        /// text opened at the top and never went back where it was.
+        /// </summary>
         private void SetClientHeight(int h)
         {
-            var wa = Screen.FromControl(this).WorkingArea;
-            h = Math.Max(MinimumSize.Height, Math.Min(h, wa.Height));
+            int max = MaxClientHeight();
+            h = Math.Max(MinimumSize.Height, Math.Min(h, max));
             if (ClientSize.Height == h) return;
             int old = ClientSize.Height;
             ClientSize = new Size(ClientSize.Width, h);
-            // if the bottom edge would end up off screen, lift the window
-            if (Top + Height > wa.Bottom) Top = Math.Max(wa.Top, wa.Bottom - Height);
-            Store.Dbg("nota#" + NoteId + " altezza " + old + " -> " + ClientSize.Height);
+            Store.Dbg("nota#" + NoteId + " altezza " + old + " -> " + ClientSize.Height +
+                      " (max " + max + ", posizione " + Left + "," + Top + " invariata)");
         }
 
         /// <summary>
@@ -1890,6 +2028,11 @@ namespace PostItNote
             if (_userSizing) return;              // we do not fight the drag in progress
             if (!_s.AutoFit)                      // on this post-it the fitting is off:
             {                                     // the vertical bar, however, is still needed
+                UpdateScrollBars();
+                return;
+            }
+            if (_manualH)                         // the height is the one the user gave by hand:
+            {                                     // the fitting does not touch it, only the bar
                 UpdateScrollBars();
                 return;
             }
@@ -2025,6 +2168,7 @@ namespace PostItNote
         public void FitHeightToText()
         {
             if (_rolled || !_text.IsHandleCreated || IsDisposed || Disposing) return;
+            _manualH = false;     // explicit command: the height goes back to the text
             _fitting = true;
             try
             {
@@ -2251,6 +2395,123 @@ namespace PostItNote
             Store.Dbg("nota#" + NoteId + " clic sulla x: note prima=" + prima +
                       " dopo=" + Store.OpenNotes.Count + " finestra distrutta=" + IsDisposed);
         }
+
+        /// <summary>
+        /// Automatic test of the "the note never moves by itself" rule: the
+        /// note is placed near the BOTTOM of the screen (so it has very little
+        /// space below) and filled with a lot of text, much more than the space
+        /// available. Position and size are written before and after: the
+        /// top-left corner must NOT move, the bottom edge must stay inside the
+        /// screen, and the text that does not fit must be reachable with the
+        /// vertical scrollbar. At the end the note is closed without a trace.
+        /// </summary>
+        public void TestBigText()
+        {
+            var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
+            Location = new Point(wa.Left + 40, wa.Bottom - 260);   // little room below
+            int l0 = Left, t0 = Top;
+            var sb = new StringBuilder();
+            for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
+            SetText(sb.ToString());
+            FitHeightToText();          // the extreme command: fit everything
+            Store.Dbg("TESTBIG: servono " + NeededTextHeight() + " px di testo, barra=" +
+                      _text.ScrollBars + ", scrollY=" + ScrollY());
+            Store.Dbg("TESTBIG: posizione " + l0 + "," + t0 + " -> " + Left + "," + Top +
+                      " mossa=" + (Left != l0 || Top != t0) +
+                      " finestra=" + ClientSize.Width + "x" + ClientSize.Height +
+                      " bordo sotto=" + (Top + Height) + " limite schermo=" + wa.Bottom +
+                      " dentro=" + (Top + Height <= wa.Bottom) + ")");
+            // the vertical bar is applied through BeginInvoke: it is checked
+            // a moment later, when the message loop had its turn
+            var check = new System.Windows.Forms.Timer();
+            check.Interval = 1200;
+            check.Tick += (s2, e2) =>
+            {
+                check.Stop();
+                Store.Dbg("TESTBIG dopo 1,2 s: barra=" + _text.ScrollBars +
+                          " boxH=" + _text.ClientSize.Height + " servono=" + NeededTextHeight() +
+                          " scrollY=" + ScrollY() + " posizione=" + Left + "," + Top +
+                          " mossa=" + (Left != l0 || Top != t0) +
+                          " finestra=" + ClientSize.Width + "x" + ClientSize.Height + ")");
+                CloseForTest();
+            };
+            check.Start();
+        }
+
+        /// <summary>
+        /// Automatic test of the size limit: the note is put at a known
+        /// position with a known size and stays open 20 seconds (then it is
+        /// closed without leaving a trace). In the meantime the test script
+        /// drags its bottom edge far below the screen: the bottom edge must
+        /// stop at the edge of the work area, so the grip never gets lost.
+        /// </summary>
+        public void TestResizeHelper()
+        {
+            var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
+            _s.AutoFit = false;                 // the size must stay as we set it
+            Location = new Point(wa.Left + 60, wa.Bottom - 400);
+            ClientSize = new Size(400, 300);
+            Store.Dbg("TESTRESIZE: nota#" + NoteId + " rect=" + Left + "," + Top + " " +
+                      Width + "x" + Height + " bordo sotto=" + (Top + Height) +
+                      " limite=" + wa.Bottom);
+            var killer = new System.Windows.Forms.Timer();
+            killer.Interval = 20000;
+            killer.Tick += (s, e) =>
+            {
+                killer.Stop();
+                Store.Dbg("TESTRESIZE: nota#" + NoteId + " finale rect=" + Left + "," + Top + " " +
+                          Width + "x" + Height + " bordo sotto=" + (Top + Height) +
+                          " dentro=" + (Top + Height <= wa.Bottom) + ")");
+                CloseForTest();
+            };
+            killer.Start();
+        }
+
+        /// <summary>
+        /// Automatic test of the "the height the user gives by hand is HIS"
+        /// rule: the note is filled with a lot of text (so the automatic
+        /// fitting takes it up to the maximum height available) and stays open
+        /// 20 seconds; in the meantime the test script drags its bottom edge
+        /// UP. The height must stay where the user left it, the vertical
+        /// scrollbar must take over the text, and the note must NOT grow back.
+        /// </summary>
+        public void TestShrinkHelper(bool keepOpen)
+        {
+            var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
+            // far from the other notes: the script must grab ITS bottom edge
+            Location = new Point(wa.Left + 2000, wa.Bottom - 400);
+            var sb = new StringBuilder();
+            for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
+            SetText(sb.ToString());
+            Store.Dbg("TESTSHRINK: nota#" + NoteId + " rect=" + Left + "," + Top + " " + Width + "x" + Height +
+                      " servono=" + NeededTextHeight() + " autoadatta=" + _s.AutoFit +
+                      " altezza-manuale=" + _manualH);
+            if (keepOpen) return;     // the script closes it by hand, after the checks
+            var killer = new System.Windows.Forms.Timer();
+            killer.Interval = 20000;
+            killer.Tick += (s, e) =>
+            {
+                killer.Stop();
+                Store.Dbg("TESTSHRINK: nota#" + NoteId + " finale rect=" + Left + "," + Top + " " +
+                          Width + "x" + Height + " altezza-manuale=" + _manualH +
+                          " barra=" + _text.ScrollBars + " sotto=" + (Top + Height) +
+                          " (non deve tornare a " + (wa.Bottom - Top) + ")");
+                CloseForTest();
+            };
+            killer.Start();
+        }
+
+        /// <summary>true if the note contains only the filler text the tests
+        /// write (used by --droptest to clean up after themselves).</summary>
+        public bool IsTestContent()
+        {
+            return _lastTyped.StartsWith("riga di prova numero");
+        }
+
+        /// <summary>Closes the note without leaving any trace (used by the
+        /// automatic tests): it does not go into the history of deleted
+        /// notes and the notes file is rewritten without it.</summary>
+        public void CloseForTest() { _testNoTrace = true; Close(); }
 
         /// <summary>
         /// Turns "always on top" of this post-it on/off
@@ -2635,6 +2896,9 @@ namespace PostItNote
             // the rolled/unrolled state is kept like the position:
             // at restart the note goes back as it was (open or rolled)
                 Rolled = _rolled,
+            // the height chosen by hand is saved too: reopening, the note
+            // stays as the user left it (the vertical bar takes over the text)
+                ManualHeight = _manualH,
             };
         }
 
@@ -2794,6 +3058,25 @@ namespace PostItNote
             // Disables the double click on the "title bar"
             // (which would otherwise maximize the post-it).
             if (m.Msg == WM_NCLBUTTONDBLCLK) return;
+            // The limits Windows applies when the user resizes the note by
+            // hand: the height never goes past the space really available
+            // below the top edge. The bottom edge, and above all its resize
+            // grip, always stay on screen: the window can always be resized
+            // again, and the note never has to be "lifted" to make room.
+            if (m.Msg == WM_GETMINMAXINFO)
+            {
+                base.WndProc(ref m);      // WinForms fills the structure first
+                try
+                {
+                    var mi = (MinMaxInfo)Marshal.PtrToStructure(m.LParam, typeof(MinMaxInfo));
+                    int maxH = MaxClientHeight();
+                    if (mi.MaxTrackSize.Y > maxH) mi.MaxTrackSize = new Point(mi.MaxTrackSize.X, maxH);
+                    if (mi.MaxSize.Y > maxH) mi.MaxSize = new Point(mi.MaxSize.X, maxH);
+                    Marshal.StructureToPtr(mi, m.LParam, false);
+                }
+                catch (Exception ex) { Store.Dbg("nota#" + NoteId + " limiti dimensione: " + ex.Message); }
+                return;
+            }
             // "Magnetic" windows: while dragging the post-it Windows
             // passes the rectangle where it wants to go; if a side is near
             // an edge (screen or another post-it) we correct it and there it
@@ -2811,15 +3094,42 @@ namespace PostItNote
             }
             // While the user is dragging a border or a corner the automatic height
             // fitting stays still: otherwise it "bounces" against the
-            // manual resize. On mouse release it intervenes
-            // only if the text would not have the space it needs.
-            if (m.Msg == WM_ENTERSIZEMOVE) _userSizing = true;
+            // manual resize.
+            if (m.Msg == WM_ENTERSIZEMOVE)
+            {
+                _userSizing = true;
+                _sizeStartW = ClientSize.Width; _sizeStartH = ClientSize.Height;
+            }
             else if (m.Msg == WM_EXITSIZEMOVE)
             {
                 _userSizing = false;
                 _lastTextWidth = _text.ClientSize.Width;
-                try { if (IsHandleCreated) BeginInvoke((Action)(() => AutoFitHeight(false))); }
+                bool wChanged = ClientSize.Width != _sizeStartW;
+                bool hChanged = ClientSize.Height != _sizeStartH;
+                // The height the user just gave with his own hand is HIS: the
+                // automatic fitting must not lengthen the note again. Before, a
+                // note with a lot of text went back to the bottom edge of the
+                // screen as soon as the mouse was released, so reducing its
+                // height was impossible. Only when the WIDTH changed does the
+                // text break into different lines: in that case the fitting
+                // takes over again.
+                if (hChanged) _manualH = true;
+                if (wChanged) _manualH = false;
+                try
+                {
+                    if (IsHandleCreated)
+                    {
+                        if (wChanged) BeginInvoke((Action)(() => AutoFitHeight(false)));
+                        else BeginInvoke((Action)(UpdateScrollBars));
+                    }
+                }
                 catch (Exception ex) { Store.Dbg("fine ridimensionamento: " + ex.Message); }
+                if (hChanged)
+                {
+                    Store.Dbg("nota#" + NoteId + " ridimensionamento manuale: altezza " + _sizeStartH +
+                              " -> " + ClientSize.Height + " (l'altezza voluta resta sua)");
+                    Store.Schedule();   // the wanted height and its flag are saved
+                }
             }
             base.WndProc(ref m);
         }
@@ -3386,6 +3696,7 @@ namespace PostItNote
         public List<NoteLink> Links = new List<NoteLink>();  // links present in the text
         public int Left, Top, Width, Height;
         public bool Rolled;                                // true = rolled note (strip only)
+        public bool ManualHeight;         // true = height the user gave by hand (fitting off)
     }
 
     /// <summary>A link inside the text of a note.</summary>
@@ -4062,6 +4373,9 @@ namespace PostItNote
             el.Add(new XAttribute("width", d.Width));
             el.Add(new XAttribute("height", d.Height));
             el.Add(new XAttribute("rolled", d.Rolled ? 1 : 0));
+            // the height the user chose by hand: written only when it is the
+            // case (missing attribute = the automatic fitting owns the height)
+            if (d.ManualHeight) el.Add(new XAttribute("hman", 1));
             el.Add(new XAttribute("text", Convert.ToBase64String(Encoding.UTF8.GetBytes(d.Text ?? ""))));
             if (!string.IsNullOrEmpty(d.Rtf))
                 el.Add(new XAttribute("rtf", Convert.ToBase64String(Encoding.UTF8.GetBytes(d.Rtf))));
@@ -4095,6 +4409,7 @@ namespace PostItNote
                     Width = IntAttr(el, "width", 260),
                     Height = IntAttr(el, "height", 260),
                     Rolled = IntAttr(el, "rolled", 0) == 1,   // missing = open
+                    ManualHeight = IntAttr(el, "hman", 0) == 1,   // missing = fitting owns it
                 };
                 foreach (var le in el.Elements("link"))
                 {
