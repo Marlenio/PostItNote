@@ -5,7 +5,7 @@
      by Windows (blurry text). To go back to the old behaviour, remove
      the /win32manifest flag from the build command. -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.17.0.0" name="PostItNote.app" type="win32"/>
+  <assemblyIdentity version="1.18.0.0" name="PostItNote.app" type="win32"/>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
       <!-- Windows 10 and 11 -->

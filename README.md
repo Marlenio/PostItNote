@@ -1,4 +1,4 @@
-# Post-it Note (v1.17.0)
+# Post-it Note (v1.18.0)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
@@ -33,9 +33,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
   desktop" (stays greyed out if the PC has only one virtual desktop),
   "Registro di debug" (turns the debug.log diagnostics on/off),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.17.0)"** (release
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.18.0)"** (release
   number, data folder and counts: see New in v1.6), "Esci". The icon
-  tooltip shows the version number ("Post-it v1.17.0 - doppio clic per un
+  tooltip shows the version number ("Post-it v1.18.0 - doppio clic per un
   nuovo biglietto").
 - Properties window (from the tray): pastel colour (yellow, green, light blue,
   purple) chosen by clicking the **dot or the coloured square next to it**,
@@ -99,6 +99,68 @@ with a **double click on the icon** a post-it appears on the desktop.
 - Single instance: a second copy of the exe is not started
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
+
+## New in v1.18.0 (02/01/2027) - the protection never gets in the way: damaged data is kept, not frozen
+
+### What's new
+
+- **A damaged note no longer freezes the app.** In 1.17.0 a single unreadable
+  `<note>` inside `notes.xml` blocked every save, so no post-it could be closed
+  any more and the changes stayed in memory. Now the unreadable element is kept
+  in memory **exactly as it was** and written back at every save: the healthy
+  notes work normally, nothing is dropped, and the "Informazioni" message says
+  that N notes could not be read but are preserved in the file.
+- **Same for the deleted-notes history.** One damaged entry in
+  `notes_cestino.xml` no longer prevents closing the notes: the entry is kept
+  verbatim in the file and the history window says how many entries are
+  unreadable but preserved.
+- **Saves are suspended only in the one case that really matters**: when a
+  damaged `notes.xml` could not even be copied aside as
+  `notes.xml.corrotto-...`. Then the app says it ONCE (window + log) instead of
+  writing the same "blocked" line to `debug.log` every eight seconds.
+- **A note closed from outside is no longer a ghost.** If a post-it window is
+  killed by Task Manager (or by its owner window going away), the note now
+  leaves the list of the open notes and goes into the deleted-notes history like
+  with the "x": it does not reappear at the next start.
+- **Typing inside a linked word no longer breaks the link.** Re-indexing now
+  distinguishes an insertion from a replacement: text typed inside a link
+  extends it, text typed before it shifts it; a link is dropped only when its
+  text was really replaced.
+- **Bold/italic on a selection with mixed fonts is fast again.** The old code
+  changed one character at a time, and each step re-serialised the whole RTF,
+  re-measured the height and added an undo step: on a long selection the
+  interface froze and the real undo history was pushed out. Now the selection is
+  split into runs of equal font (found by bisection) and the whole operation is
+  ONE undo step.
+- **Restoring notes from a daily archive is now a choice.** If `notes.xml` is
+  simply missing, the app no longer silently brings back the notes of the most
+  recent archive (they could have been closed months ago): it asks, showing the
+  archive file and its date. Backups are still recovered automatically.
+- **A note reopened from the history is not registered twice**: if the history
+  entry could not be removed, the reopened note is marked and closing it again
+  does not duplicate the entry.
+- **Housekeeping**: the temporary files left by a write interrupted by a
+  shutdown or a crash are removed at startup; the backup rotation no longer
+  keeps a stale `notes_3_bck.xml` when nothing slid; the notes file parsed for
+  the tray menu is reused by the loading (one read instead of two); the
+  "always on top" state stays consistent after "aperta davanti a tutto"; links
+  hiding a user (`http://qualcuno@host/`) are refused; a colour picker that
+  fails to open releases its resources; the dead code left by 1.17.0
+  (`NoteClosed`, `TakeFromTrash`, `SetTopMost`) is gone.
+- **Test leftovers are recognised by a marker.** The automatic tests now write
+  `[[TEST]] ` at the start of their filler text, so `--droptest` cleans up the
+  leftovers of an interrupted run too (the flag of that run was long gone).
+
+### How to check it
+
+| What to verify | How | Expected result |
+|---|---|---|
+| A damaged note is preserved | put a `<note text="@@@">` line in `notes.xml`, start the app | the other notes open normally, the message says 1 note unreadable, the damaged element is still in the file after a save, the post-its close normally |
+| Damaged history | corrupt one Base64 attribute in `notes_cestino.xml` | the notes still close; the history window says the entry is preserved |
+| Task Manager close | close a post-it with "Termina attivita" | at the next start the note is gone and is in the deleted-notes history |
+| Link while typing | put a link on a word, type a letter inside the word | the link is still there and covers the whole word |
+| Mixed selection | select text with two fonts, press Grassetto | the change is immediate, one CTRL+Z undoes all of it |
+| Archive restore | rename `notes.xml`, start the app | a question appears naming the archive and its date; with "No" the app starts empty |
 
 ## New in v1.17.0 (02/01/2027) - safer persistence, links and resources
 

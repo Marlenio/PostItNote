@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PostItNote")]
 [assembly: System.Reflection.AssemblyProduct("PostItNote")]
-[assembly: System.Reflection.AssemblyVersion("1.17.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.17.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.18.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.18.0.0")]
 
 namespace PostItNote
 {
@@ -137,6 +137,19 @@ namespace PostItNote
     //       are written atomically. Link schemes are restricted to HTTP,
     //       HTTPS and mailto. Formatting, mixed-monitor context menus,
     //       resize limits, topmost state and GDI+ resource cleanup are fixed.
+    // v1.18.0: the protection of 1.17.0 no longer blocks the work: a note or a
+    //       history entry that cannot be parsed is kept in the file verbatim and
+    //       written back, so the saves continue and nothing is dropped; the
+    //       saves are suspended only when the damaged original could not be put
+    //       aside, and that is said once. A note closed from outside (Task
+    //       Manager) is registered and goes to the history instead of coming back
+    //       at the next start. Typing inside a linked word no longer breaks the
+    //       link; bold/italic on a mixed selection is applied one run at a time
+    //       with a single undo step. Restoring notes from a daily archive when
+    //       notes.xml is missing is now asked. Test leftovers are recognised by a
+    //       marker in the text. Old temporary files are cleaned at startup, the
+    //       backup rotation never keeps a stale copy, the notes file is parsed
+    //       once, links with a hidden "user@host" are refused.
     // ---------------------------------------------------------------------
 
     static class Program
@@ -486,13 +499,6 @@ namespace PostItNote
             if (hwnd == IntPtr.Zero) return;
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        }
-
-        public static void SetTopMost(IntPtr hwnd, bool on)
-        {
-            if (hwnd == IntPtr.Zero) return;
-            SetWindowPos(hwnd, on ? HWND_TOPMOST : HWND_NOTOPMOST,
-                0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
         /// <summary>
@@ -1492,10 +1498,16 @@ namespace PostItNote
         private readonly List<string> _redoStack = new List<string>();
         private string _lastState = "";     // RTF of the last consolidated state
         private bool _undoing = false;      // true while an undo reassigns the text
+        // true while a formatting change is applied in several steps: the
+        // TextChanged handler stays quiet and everything is recorded once
+        private bool _batching = false;
         private const int UndoLimit = 120;  // how many steps back to keep in memory
         private const int UndoCharsMax = 4000000;  // ...and at most ~8 MB of RTF text
         private int _undoChars;                    // total length of the undo stack
         public int LastTypedLength { get { return _lastTyped.Length; } }
+        // true for a note that came back from the history and whose entry could
+        // not be removed: closing it again must not register it a second time
+        public bool SkipHistoryOnClose = false;
 
         // formatting menu for the selected text
         private ContextMenuStrip _fmtMenu;
@@ -1736,7 +1748,17 @@ namespace PostItNote
                     Store.SaveAll();
                     return;
                 }
-                if (Store.Exiting) Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file");
+                if (Store.Exiting) { Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file"); return; }
+                // A close the user did not ask for (Task Manager, the owner window
+                // going away): the window is really gone, so the note must leave
+                // the list of the open notes and go to the history like with "x".
+                // Snapshot reads the copies kept in memory, so it still works now.
+                if (e.CloseReason != CloseReason.UserClosing)
+                {
+                    Store.Dbg("nota#" + NoteId + " chiusa dall'esterno (" + e.CloseReason + "): registro + storico");
+                    if (!Store.CloseNote(this))
+                        Store.Dbg("nota#" + NoteId + ": chiusura esterna non persistita, la nota resta nel file");
+                }
             };
 
             // automatic save (with half a second of calm) on every
@@ -1746,6 +1768,9 @@ namespace PostItNote
             {
                 // The handle recreation is not a user change.
                 if (_updatingScrollBars) return;
+                // A formatting operation applied in several steps (a mixed
+                // selection) does its own bookkeeping once, at the end.
+                if (_batching) return;
                 PushUndo();
                 CaptureState();
                 // a change of text gives the word back to the automatic fitting:
@@ -2507,6 +2532,7 @@ namespace PostItNote
             Location = new Point(wa.Left + 40, wa.Bottom - 260);   // little room below
             int l0 = Left, t0 = Top;
             var sb = new StringBuilder();
+            sb.Append(TestMarker);
             for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
             _testNoTrace = true;
             SetText(sb.ToString());
@@ -2578,6 +2604,7 @@ namespace PostItNote
             // far from the other notes: the script must grab ITS bottom edge
             Location = new Point(wa.Left + 2000, wa.Bottom - 400);
             var sb = new StringBuilder();
+            sb.Append(TestMarker);
             for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
             _testNoTrace = true;
             SetText(sb.ToString());
@@ -2599,11 +2626,19 @@ namespace PostItNote
             killer.Start();
         }
 
-        /// <summary>true if the note contains only the filler text the tests
-        /// write (used by --droptest to clean up after themselves).</summary>
+        /// <summary>Marker the automatic tests put at the very beginning of the
+        /// text they write.</summary>
+        public const string TestMarker = "[[TEST]] ";
+
+        /// <summary>true if the note contains the filler text the tests write
+        /// (used by --droptest to clean up after themselves). The marker travels
+        /// inside the text, so the leftovers of a test run interrupted halfway are
+        /// recognised and removed at the next run: the flag of that run is gone,
+        /// the text is not.</summary>
         public bool IsTestContent()
         {
-            return _testNoTrace && _lastTyped.StartsWith("riga di prova numero");
+            return _lastTyped.StartsWith(TestMarker) ||
+                   _lastTyped.StartsWith("riga di prova numero");   // leftovers of older tests
         }
 
         /// <summary>Closes the note without leaving any trace (used by the
@@ -2683,7 +2718,12 @@ namespace PostItNote
             if (!IsHandleCreated) return;
             int prima = Desktops.VisibleAbove(Handle);
             Desktops.RaiseToTopOfScreen(Handle);
-            Desktops.SetTopMost(Handle, _s.OnTop);
+            // The raise drops the window into the "not topmost" band: the choice
+            // of the user is put back through the property, so WinForms keeps its
+            // own idea of TopMost in sync with the real window style. A raw
+            // SetWindowPos here would leave the two out of step, and the next
+            // click on "Sempre in primo piano" would do nothing.
+            try { TopMost = _s.OnTop; } catch (Exception ex) { Store.Dbg("nota#" + NoteId + " topmost dopo la alzata: " + ex.Message); }
             BringToFront();
             try { Activate(); } catch { }
             Store.Dbg("nota#" + NoteId + " aperta davanti a tutto: finestre visibili sopra di essa " +
@@ -2911,40 +2951,80 @@ namespace PostItNote
             var st0 = (FontStyle)((ToolStripMenuItem)sender).Tag;
             SelectSaved();
             int start = _text.SelectionStart, len = _text.SelectionLength;
+            if (len <= 0) return;
+            _batching = true;
             try
             {
-                if (len <= 0) return;
-                using (Font current = _text.SelectionFont)
+                // one single undo step for the whole operation, not one per step
+                _undoStack.Add(_lastState);
+                TrimUndo();
+                _redoStack.Clear();
+                using (Font whole = FontOfRange(start, len))
                 {
-                    if (current != null)
+                    if (whole != null)
                     {
-                        var nf = new Font(current.Name, current.Size, current.Style ^ st0);
-                        try { _text.SelectionFont = nf; }
+                        var nf = new Font(whole.Name, whole.Size, whole.Style ^ st0);
+                        try { _text.Select(start, len); _text.SelectionFont = nf; }
                         finally { nf.Dispose(); }
                     }
                     else
                     {
-                        // A mixed selection has no single SelectionFont: toggle
-                        // each character without erasing its other formatting.
-                        for (int i = 0; i < len; i++)
+                        // A mixed selection has no single font: each run of equal
+                        // font is changed in ONE step, so a long selection does not
+                        // mean thousands of changes (and of undo states).
+                        int i = 0;
+                        while (i < len)
                         {
-                            _text.Select(start + i, 1);
-                            using (Font f = _text.SelectionFont)
+                            int run = RunLengthAt(start + i, len - i);
+                            using (Font f = FontOfRange(start + i, run))
                             {
                                 var nf = f == null
                                     ? new Font(_s.FontFamily, _s.FontSize, st0)
                                     : new Font(f.Name, f.Size, f.Style ^ st0);
-                                try { _text.SelectionFont = nf; }
+                                try { _text.Select(start + i, run); _text.SelectionFont = nf; }
                                 finally { nf.Dispose(); }
                             }
+                            i += run;
                         }
-                        _text.Select(start, len);
                     }
                 }
+                try { _lastState = _text.Rtf; } catch { }
             }
             catch { }
-            finally { try { _text.Select(start, len); } catch { } }
+            finally
+            {
+                _batching = false;
+                try { _text.Select(start, len); } catch { }
+            }
+            AutoFitHeight();
             CaptureState(); Store.Schedule();
+        }
+
+        /// <summary>Font of a range, or null when the range mixes fonts
+        /// (RichTextBox returns null in that case).</summary>
+        private Font FontOfRange(int start, int len)
+        {
+            try { _text.Select(start, len); return _text.SelectionFont; }
+            catch { return null; }
+        }
+
+        /// <summary>How many characters from "start" (at most "max") share one
+        /// font. The range is grown by bisection: far fewer queries than testing
+        /// every character, which on a long selection was the slow part.</summary>
+        private int RunLengthAt(int start, int max)
+        {
+            if (max <= 1) return Math.Max(1, max);
+            int lo = 1, hi = max;
+            while (lo < hi)
+            {
+                int mid = lo + (hi - lo + 1) / 2;
+                using (Font f = FontOfRange(start, mid))
+                {
+                    if (f != null) lo = mid;
+                    else hi = mid - 1;
+                }
+            }
+            return lo;
         }
 
         private void InsertUrl()
@@ -2988,9 +3068,16 @@ namespace PostItNote
         {
             Uri uri;
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return false;
-            return string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase) ||
-                   string.Equals(uri.Scheme, "mailto", StringComparison.OrdinalIgnoreCase);
+            bool http = string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase);
+            if (http)
+            {
+                // "http://qualcuno@host/" is technically valid but is the classic
+                // way of hiding where a link really leads: not accepted
+                if (!string.IsNullOrEmpty(uri.UserInfo)) return false;
+                return !string.IsNullOrEmpty(uri.Host);
+            }
+            return string.Equals(uri.Scheme, "mailto", StringComparison.OrdinalIgnoreCase);
         }
 
         private void OpenLink(string url)
@@ -3162,10 +3249,16 @@ namespace PostItNote
             int endOld = oldText.Length, endNew = newText.Length;
             while (endOld > p && endNew > p && oldText[endOld - 1] == newText[endNew - 1]) { endOld--; endNew--; }
             int delta = endNew - endOld;
+            // Nothing was removed, only typed: a link is never destroyed by that.
+            bool pureInsert = endOld == p;
             foreach (var l in _noteLinks)
             {
-                bool overlaps = l.Start < endOld && l.Start + l.Len > p;
-                if (overlaps)
+                if (pureInsert)
+                {
+                    if (l.Start >= p) l.Start += delta;             // typed before the link
+                    else if (l.Start + l.Len > p) l.Len += delta;   // typed inside the link
+                }
+                else if (l.Start < endOld && l.Start + l.Len > p)
                 {
                     // A partially replaced link cannot be mapped reliably:
                     // remove it instead of leaving coordinates on wrong text.
@@ -3174,8 +3267,9 @@ namespace PostItNote
                 else if (l.Start >= endOld)
                 {
                     l.Start += delta;   // change before the link
-                    if (l.Start < 0) l.Start = 0;
                 }
+                if (l.Start < 0) l.Start = 0;
+                if (l.Len < 0) l.Len = 0;
             }
             _noteLinks.RemoveAll(l => l.Len <= 0);
         }
@@ -3533,7 +3627,14 @@ namespace PostItNote
             ts.Items.Add(new ToolStripControlHost(panel));
             ts.Closed += (s, e) => ts.Dispose();
             ts.Disposed += (s, e) => { panel.Dispose(); titleFont.Dispose(); };
-            ts.Show(Cursor.Position);
+            try { ts.Show(Cursor.Position); }
+            catch
+            {
+                // nothing appeared on screen: the host, the panel and the title
+                // font would otherwise stay in memory for the whole session
+                // (the Disposed handler releases panel and font).
+                try { ts.Dispose(); } catch { }
+            }
         }
     }
 
@@ -4011,10 +4112,14 @@ namespace PostItNote
             // happen to see two different numbers
             Text = "Note cancellate - storico (" + items.Count + ")";
             _hint.Text = Store.TrashLoadFailed
-                ? "Lo storico non e' stato letto completamente. I salvataggi sono bloccati per preservare i dati."
+                ? "Lo storico non e' stato letto e non e' stato possibile metterlo da parte:\n" +
+                  "per non perdere nulla non viene toccato. I dettagli sono nel file debug.log."
                 : items.Count + " note cancellate nello storico. Si conservano " + Store.TrashKeepDays +
                   " giorni (al massimo " + Store.TrashKeep + "), poi spariscono da sole. " +
-                  "Doppio clic su una riga = riapri la nota.";
+                  "Doppio clic su una riga = riapri la nota." +
+                  (Store.TrashPreservedCount > 0
+                      ? "\n" + Store.TrashPreservedCount + " voce/i del storico non e' leggibile: e' stata conservata nel file senza essere mostrata."
+                      : "");
             UpdateButtons();
         }
 
@@ -4062,6 +4167,9 @@ namespace PostItNote
             }
             if (!Store.RemoveFromTrash(id))
             {
+                // the entry is still in the history: the reopened note must not
+                // be registered a second time when it is closed again
+                n.SkipHistoryOnClose = true;
                 MessageBox.Show(this,
                     "La nota e' aperta e salvata, ma lo storico non e' stato aggiornato.\n" +
                     "La voce e' stata conservata per evitare perdite.",
@@ -4252,10 +4360,20 @@ namespace PostItNote
         // "empty" notes.xml is written, because deleting what could not be
         // read is the worst way to lose the notes
         private static bool _loadFailed = false;
-        // A valid XML file can still contain unreadable notes. In that case
-        // saving the healthy subset would delete the unreadable data.
-        private static bool _loadIncomplete = false;
+        // A valid XML file can still contain notes that could not be parsed.
+        // Those elements are kept verbatim here and written back by SaveAll,
+        // so nothing unreadable is ever dropped and saving can continue.
+        private static readonly List<XElement> _preservedNotes = new List<XElement>();
+        private static readonly List<XElement> _preservedTrash = new List<XElement>();
+        // true only when an unreadable original could NOT be preserved: then
+        // writing anything would destroy the only recoverable copy.
+        private static bool _saveBlocked = false;
+        private static bool _blockedNotified = false;
         private static bool _recoveredCopy = false;
+        // the document already parsed by PeekSettings, reused by LoadCore
+        private static XDocument _peekedDoc;
+        private static string _peekedPath;
+        private static DateTime _peekedStamp;
         private static System.Windows.Forms.Timer _autoSaveTimer;
         private static System.Windows.Forms.Timer _periodicTimer;
         private static System.Windows.Forms.Timer _backupTimer;
@@ -4283,6 +4401,7 @@ namespace PostItNote
         public static void Init()
         {
             if (_periodicTimer != null) return;
+            CleanStaleTempFiles();
             _periodicTimer = new System.Windows.Forms.Timer();
             _periodicTimer.Interval = PeriodicSaveMs;
             _periodicTimer.Tick += (s, e) => SaveAll();
@@ -4294,6 +4413,29 @@ namespace PostItNote
             _backupTimer.Interval = BackupEveryMs;
             _backupTimer.Tick += (s, e) => Backup();
             _backupTimer.Start();
+        }
+
+        /// <summary>Removes the temporary files left behind by a write
+        /// interrupted by a shutdown or a crash. Only the old ones are
+        /// touched, so a write still in progress is never cancelled.</summary>
+        private static void CleanStaleTempFiles()
+        {
+            try
+            {
+                if (!Directory.Exists(Folder)) return;
+                DateTime cutoff = DateTime.Now.AddMinutes(-10);
+                foreach (string f in Directory.GetFiles(Folder, "*.tmp"))
+                {
+                    try { if (File.GetLastWriteTime(f) < cutoff) { File.Delete(f); Dbg("pulizia: eliminato " + Path.GetFileName(f)); } }
+                    catch (Exception ex) { Dbg("pulizia " + Path.GetFileName(f) + ": " + ex.Message); }
+                }
+                foreach (string f in Directory.GetFiles(Folder, "*.tmp-*"))
+                {
+                    try { if (File.GetLastWriteTime(f) < cutoff) { File.Delete(f); Dbg("pulizia: eliminato " + Path.GetFileName(f)); } }
+                    catch (Exception ex) { Dbg("pulizia " + Path.GetFileName(f) + ": " + ex.Message); }
+                }
+            }
+            catch (Exception ex) { Dbg("pulizia temporanei: " + ex.Message); }
         }
 
         /// <summary>
@@ -4316,6 +4458,7 @@ namespace PostItNote
         public static void Schedule()
         {
             if (RestoreInProgress || RestoreFault) return;
+            if (_saveBlocked) { NotifySaveBlocked(); return; }
             if (_autoSaveTimer == null)
             {
                 _autoSaveTimer = new System.Windows.Forms.Timer();
@@ -4324,6 +4467,22 @@ namespace PostItNote
             }
             _autoSaveTimer.Stop();
             _autoSaveTimer.Start();
+        }
+
+        /// <summary>Says ONCE (log + window) that the saves are suspended, so
+        /// the user knows the changes are not being written and the log does
+        /// not fill up with the same line every eight seconds.</summary>
+        private static void NotifySaveBlocked()
+        {
+            if (_blockedNotified) return;
+            _blockedNotified = true;
+            DbgAlways("salvataggi sospesi: il file delle note non e' stato preservato, niente viene sovrascritto");
+            ShowLoadProblem(
+                "Il file delle note non e' leggibile e non e' stato possibile metterlo da parte.\n" +
+                "\n\nPer non cancellare nulla di recuperabile i salvataggi sono sospesi: le modifiche\n" +
+                "che fai in questa sessione non vengono scritte. Chiudi l'applicazione, guarda nella\n" +
+                "cartella\n" + Folder + "\n" +
+                "e, se serve, ripristina una copia di backup o un archivio notes_giorno-AAAAMMGG.xml.");
         }
 
         /// <summary>Prefixes a string for the log (max 24 characters, newlines removed).</summary>
@@ -4465,6 +4624,8 @@ namespace PostItNote
                 // files are still present and no partial copy is exposed.
                 if (File.Exists(BackupPath(2)))
                     CopyAtomic(BackupPath(2), BackupPath(3));
+                else if (File.Exists(BackupPath(3)))
+                    File.Delete(BackupPath(3));   // nothing slides: the oldest must not linger
                 if (File.Exists(BackupPath(1)))
                     CopyAtomic(BackupPath(1), BackupPath(2));
                 CopyAtomic(FilePath, BackupPath(1));
@@ -4643,9 +4804,10 @@ namespace PostItNote
 
         /// <summary>Reads a "note" element (of notes.xml, of a copy or of the
         /// history) and makes a NoteData of it; null only if the element is
-        /// not recoverable in any way. Damaged settings are replaced with
-        /// defaults and logged, but the incomplete file is protected from
-        /// being overwritten; damaged text/RTF makes the note unrecoverable.</summary>
+        /// not recoverable in any way. Damaged settings are replaced with the
+        /// defaults and logged: the note is still usable. Damaged text/RTF
+        /// makes the note unrecoverable, and the caller keeps the element
+        /// verbatim so that saving the file does not drop it.</summary>
         private static NoteData ReadNote(XElement el, bool notesFile)
         {
             try
@@ -4654,10 +4816,9 @@ namespace PostItNote
                 try { ReadInto(s, el); }
                 catch (Exception ex)
                 {
-                    // Do not keep a partially read settings object.
+                    // A partially read settings object is never kept: the note
+                    // is still perfectly usable with the default settings.
                     s = new NoteSettings();
-                    if (notesFile) _loadIncomplete = true;
-                    else _trashLoadFailed = true;
                     Dbg("  impostazioni nota non leggibili, uso quelle predefinite: " + ex.Message);
                 }
                 XAttribute textAttr = el.Attribute("text");
@@ -4693,8 +4854,7 @@ namespace PostItNote
             }
             catch (Exception ex)
             {
-                if (notesFile) { SkippedNotes++; _loadIncomplete = true; }
-                else _trashLoadFailed = true;
+                if (notesFile) SkippedNotes++;
                 Dbg("lettura biglietto: elemento non recuperabile, saltato: " + ex.Message);
                 return null;
             }
@@ -4755,7 +4915,10 @@ namespace PostItNote
         private static List<TrashItem> _trash;   // the history, once read
         private static bool _trashLoadFailed = false;
 
-        /// <summary>Reads notes_cestino.xml the first time; then it stays in memory.</summary>
+        /// <summary>Reads notes_cestino.xml the first time; then it stays in memory.
+        /// An entry that cannot be parsed is kept verbatim and written back exactly
+        /// as it was: a damaged entry never shortens the history and never blocks
+        /// the closing of the other notes.</summary>
         public static List<TrashItem> LoadTrash()
         {
             if (_trash != null) return _trash;
@@ -4765,22 +4928,25 @@ namespace PostItNote
                 if (!File.Exists(TrashPath)) return _trash;
                 if (!IsSaneXml(TrashPath, "postittrash"))
                 {
-                    _trashLoadFailed = true;
-                    Dbg("cestino: lo storico non era leggibile; salvataggi bloccati");
+                    Dbg("cestino: lo storico non era leggibile, messo da parte");
                     if (!QuarantineBroken(TrashPath))
-                        Dbg("cestino: impossibile preservare il file originale");
+                    {
+                        _trashLoadFailed = true;
+                        Dbg("cestino: impossibile preservare il file originale, storico congelato");
+                    }
                     return _trash;
                 }
                 var root = XDocument.Load(TrashPath).Root;
                 if (root == null || root.Name.LocalName != "postittrash")
                 {
-                    _trashLoadFailed = true;
+                    Dbg("cestino: radice non valida, messo da parte");
+                    if (!QuarantineBroken(TrashPath)) _trashLoadFailed = true;
                     return _trash;
                 }
                 foreach (var el in root.Elements("note"))
                 {
                     var d = ReadNote(el, false);
-                    if (d == null) { _trashLoadFailed = true; continue; }
+                    if (d == null) { _preservedTrash.Add(new XElement(el)); continue; }
                     DateTime when;
                     string stamp = (string)el.Attribute("closed");
                     if (!DateTime.TryParseExact(stamp, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture,
@@ -4804,6 +4970,8 @@ namespace PostItNote
             }
             catch (Exception ex)
             {
+                // the history was not read and not preserved: it must not be
+                // replaced by what we happen to have in memory
                 _trashLoadFailed = true;
                 Dbg("cestino lettura: " + ex.Message);
             }
@@ -4814,7 +4982,7 @@ namespace PostItNote
         {
             if (_trashLoadFailed)
             {
-                Dbg("cestino scrittura: bloccato, storico non letto completamente");
+                Dbg("cestino scrittura: bloccato, lo storico non e' stato letto ne' preservato");
                 return false;
             }
             try
@@ -4827,6 +4995,8 @@ namespace PostItNote
                     el.Add(new XAttribute("closed", t.ClosedAt.ToString("yyyyMMdd-HHmmss")));
                     root.Add(el);
                 }
+                // the entries that could not be parsed go back exactly as they were
+                foreach (XElement el in _preservedTrash) root.Add(new XElement(el));
                 Directory.CreateDirectory(Folder);
                 WriteAtomic(new XDocument(root), TrashPath);
                 return true;
@@ -4845,10 +5015,14 @@ namespace PostItNote
             catch { return false; }
             bool blank = string.IsNullOrEmpty((d.Text ?? "").Trim()) &&
                          string.IsNullOrEmpty((d.Settings.Title ?? "").Trim());
+            // A note reopened from the history is already recorded there: when
+            // the entry could not be removed, registering it again would
+            // duplicate it at the next closing.
+            bool alreadyInHistory = n != null && n.SkipHistoryOnClose;
             List<TrashItem> items = null;
             List<TrashItem> original = null;
             TrashItem item = null;
-            if (!blank)
+            if (!blank && !alreadyInHistory)
             {
                 items = LoadTrash();
                 if (_trashLoadFailed) return false;
@@ -4877,34 +5051,6 @@ namespace PostItNote
             return true;
         }
 
-        /// <summary>Registers in the history the note the user has just
-        /// closed. An empty note is not registered: it would have been closed by
-        /// mistake and there is nothing to recover.</summary>
-        public static bool NoteClosed(NoteData d)
-        {
-            try
-            {
-                if (d == null) return true;
-                bool blank = string.IsNullOrEmpty((d.Text ?? "").Trim()) &&
-                             string.IsNullOrEmpty((d.Settings.Title ?? "").Trim());
-                if (blank) { Dbg("cestino: nota vuota chiusa, non registrata"); return true; }
-                List<TrashItem> items = LoadTrash();
-                var original = new List<TrashItem>(items);
-                var item = new TrashItem { Data = d, ClosedAt = DateTime.Now };
-                items.Add(item);
-                PruneTrash(items);
-                if (!SaveTrash())
-                {
-                    items.Clear(); items.AddRange(original);
-                    return false;
-                }
-                RaiseTrashChanged();
-                Dbg("cestino: nota cancellata registrata [" + Snip(d.Text) + "] - note cancellate nello storico = " + items.Count);
-                return true;
-            }
-            catch (Exception ex) { Dbg("cestino registrazione: " + ex.Message); return false; }
-        }
-
         private static void PruneTrash(List<TrashItem> items)
         {
             DateTime limit = DateTime.Now.AddDays(-TrashKeepDays);
@@ -4920,21 +5066,6 @@ namespace PostItNote
             foreach (TrashItem t in LoadTrash())
                 if (t.Id == id) return t;
             return null;
-        }
-
-        /// <summary>Removes an entry from the history and RETURNS the note,
-        /// so it can be reopened.</summary>
-        public static NoteData TakeFromTrash(string id)
-        {
-            List<TrashItem> items = LoadTrash();
-            int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
-            if (i < 0) return null;
-            TrashItem removed = items[i];
-            items.RemoveAt(i);
-            if (!SaveTrash()) { items.Insert(i, removed); return null; }
-            RaiseTrashChanged();
-            Dbg("cestino: nota ripristinata [" + Snip(removed.Data.Text) + "] - restano " + items.Count);
-            return removed.Data;
         }
 
         /// <summary>Removes an entry only after the reopened note has been
@@ -4977,6 +5108,7 @@ namespace PostItNote
             try
             {
                 if (File.Exists(TrashPath)) File.Delete(TrashPath);
+                _preservedTrash.Clear();   // "Svuota" drops the unreadable entries too
                 RaiseTrashChanged();
                 Dbg("cestino: storico svuotato (" + n + " note cancellate eliminate)");
                 return true;
@@ -4990,7 +5122,12 @@ namespace PostItNote
         }
 
         public static int TrashCount { get { return LoadTrash().Count; } }
-        public static bool TrashLoadFailed { get { LoadTrash(); return _trashLoadFailed; } }
+        /// <summary>True when the history could neither be read nor preserved.
+        /// Pure getter: the caller reads the history first (LoadTrash).</summary>
+        public static bool TrashLoadFailed { get { return _trashLoadFailed; } }
+        /// <summary>How many history entries were unreadable and are being
+        /// carried in the file verbatim (pure getter, see LoadTrash).</summary>
+        public static int TrashPreservedCount { get { return _preservedTrash.Count; } }
 
         /// <summary>Loads the notes and, if some note was not
         /// recoverable, tells the user about it instead of letting it go
@@ -4998,15 +5135,12 @@ namespace PostItNote
         public static void Load()
         {
             LoadCore();
-            if (_loadIncomplete && string.IsNullOrEmpty(LoadProblem))
-                LoadProblem = "Alcuni dati delle note non sono stati letti completamente.\n" +
-                    "I salvataggi automatici sono bloccati per preservare il file originale.";
             if (SkippedNotes > 0)
             {
                 string skip = "Durante il caricamento " + SkippedNotes +
-                    " biglietto/i non si sono potuti leggere del tutto.\n" +
-                    "Per preservare i dati non letti, i salvataggi automatici sono bloccati.\n" +
-                    "I dettagli sono nel file debug.log.";
+                    " biglietto/i non si sono potuti leggere.\n" +
+                    "Sono stati conservati cosi' come erano e riscritti nel file, pero' non\n" +
+                    "compaiono sullo schermo: i dettagli sono nel file debug.log.";
                 LoadProblem = string.IsNullOrEmpty(LoadProblem) ? skip : LoadProblem + "\n\n" + skip;
             }
         }
@@ -5014,10 +5148,11 @@ namespace PostItNote
         private static void LoadCore()
         {
             _recoveredCopy = false;
+            _saveBlocked = false;
+            _preservedNotes.Clear();
             bool mainExists = File.Exists(FilePath);
             if (mainExists && IsSaneXml(FilePath, "postitnotes"))
             {
-                _loadIncomplete = false;
                 if (TryLoadFrom(FilePath, false))
                 {
                     SeedBackup();
@@ -5030,13 +5165,12 @@ namespace PostItNote
                 : "Load: notes.xml assente, provo le copie di backup e gli archivi");
 
             // A missing main file is not a reason to skip recovery: an empty
-            // new file must never hide valid backups or daily archives.
+            // new file must never hide valid backups.
             for (int slot = 1; slot <= BackupSlots; slot++)
             {
                 string b = BackupPath(slot);
                 if (!IsSaneXml(b, "postitnotes")) continue;
-                _loadIncomplete = false;
-                if (!TryLoadFrom(b, true) || _loadIncomplete)
+                if (!TryLoadFrom(b, true))
                 {
                     Pending.Clear();
                     continue;
@@ -5045,7 +5179,7 @@ namespace PostItNote
                 {
                     Pending.Clear();
                     _loadFailed = true;
-                    _loadIncomplete = true;
+                    _saveBlocked = true;
                     LoadProblem = "notes.xml non e' leggibile e non e' stato possibile preservarlo.\n" +
                         "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
                     return;
@@ -5064,11 +5198,18 @@ namespace PostItNote
             {
                 return string.Compare(Path.GetFileName(b), Path.GetFileName(a), StringComparison.Ordinal);
             });
+            // An archive can hold notes closed months ago: bringing them back when
+            // notes.xml is simply missing must be a choice of the user, not an
+            // automatic reaction.
+            if (arch.Length > 0 && !mainExists && !AskArchiveRestore(arch[0]))
+            {
+                arch = new string[0];
+                Dbg("Load: ripristino dall'archivio giornaliero rifiutato dall'utente");
+            }
             foreach (string a in arch)
             {
                 if (!IsSaneXml(a, "postitnotes")) continue;
-                _loadIncomplete = false;
-                if (!TryLoadFrom(a, true) || _loadIncomplete)
+                if (!TryLoadFrom(a, true))
                 {
                     Pending.Clear();
                     continue;
@@ -5077,7 +5218,7 @@ namespace PostItNote
                 {
                     Pending.Clear();
                     _loadFailed = true;
-                    _loadIncomplete = true;
+                    _saveBlocked = true;
                     LoadProblem = "notes.xml non e' leggibile e non e' stato possibile preservarlo.\n" +
                         "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
                     return;
@@ -5094,11 +5235,14 @@ namespace PostItNote
             if (mainExists)
             {
                 bool quarantined = QuarantineBroken(FilePath);
-                _loadIncomplete = true; // never overwrite an unreadable original
+                // the original is safe in notes.xml.corrotto-...: writing a new
+                // file is fine again. Only when that copy failed nothing is written.
+                _saveBlocked = !quarantined;
                 LoadProblem = quarantined
                     ? "notes.xml era danneggiato e nessuna copia di backup o archivio era utilizzabile.\n" +
                       "Il file originale e' stato preservato con nome notes.xml.corrotto-... .\n" +
-                      "I salvataggi sono bloccati fino a recupero manuale."
+                      "Puoi ripartire da zero: i salvataggi normali funzionano, e il file rovinato resta li'" +
+                      " da recuperare."
                     : "notes.xml era danneggiato e non e' stato possibile preservarlo.\n" +
                       "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
             }
@@ -5107,6 +5251,39 @@ namespace PostItNote
                 LoadProblem = "notes.xml non esiste e non sono state trovate copie di backup o archivi utilizzabili.";
             }
             Dbg("Load: nessuna copia di backup o archivio giornaliero utilizzabile");
+        }
+
+        /// <summary>Asks the user whether the notes of the most recent daily
+        /// archive must be brought back. In the automated test runs the question
+        /// is not asked (nothing would answer it) and the archive is left alone.</summary>
+        private static bool AskArchiveRestore(string archivePath)
+        {
+#if DEBUG
+            foreach (string a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("--") && a != "--esci") return false;
+#endif
+            string name = Path.GetFileName(archivePath);
+            string when = name;
+            try
+            {
+                string digits = name.Substring(name.IndexOf('-') + 1);
+                if (digits.Length >= 8)
+                    when = digits.Substring(6, 2) + "/" + digits.Substring(4, 2) + "/" + digits.Substring(0, 4);
+            }
+            catch { }
+            Dbg("Load: chiedo all'utente se ripristinare l'archivio " + name);
+            try
+            {
+                return MessageBox.Show(
+                    "Il file notes.xml non esiste piu'.\n\n" +
+                    "Ho pero' trovato l'archivio giornaliero " + name + " (data " + when + "), che\n" +
+                    "contiene i biglietti di quel giorno. Puo' trattarsi di note chiuse da tempo.\n\n" +
+                    "Vuoi ripristinare i biglietti di quell'archivio?",
+                    "Post-it - file delle note",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                    MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            }
+            catch (Exception ex) { Dbg("Load: domanda sull'archivio non possibile: " + ex.Message); return false; }
         }
 
         /// <summary>If the "Mantieni la trasparenza al riavvio" checkbox is
@@ -5127,8 +5304,14 @@ namespace PostItNote
             try
             {
                 if (!File.Exists(FilePath)) return;
-                var root = XDocument.Load(FilePath).Root;
+                var doc = XDocument.Load(FilePath);
+                var root = doc.Root;
                 if (root == null || root.Name.LocalName != "postitnotes") return;
+                // LoadCore is about to read the very same file: the document
+                // already parsed here is handed over instead of reading twice.
+                _peekedDoc = doc;
+                _peekedPath = FilePath;
+                _peekedStamp = File.GetLastWriteTime(FilePath);
                 var global = Settings.Global.Clone();
                 var gs = root.Element("settings");
                 if (gs != null) ReadInto(global, gs);
@@ -5150,15 +5333,26 @@ namespace PostItNote
         /// and puts the notes in Pending. False only if the file cannot be read
         /// at all. With strict=true even a single unreadable note makes the
         /// whole load fail (used for backups and archives: there we prefer to
-        /// try another copy); with strict=false a bad note is skipped and
-        /// reported, and the healthy ones are loaded anyway (used for the main
-        /// notes.xml: one damaged note must not keep the user without notes).</summary>
+        /// try another copy); with strict=false a bad note is kept verbatim in
+        /// _preservedNotes and the healthy ones are loaded anyway: one damaged
+        /// note must neither keep the user without notes nor be dropped by the
+        /// next save.</summary>
         private static bool TryLoadFrom(string path, bool strict)
         {
+            _preservedNotes.Clear();
             try
             {
                 Pending.Clear();
-                var root = XDocument.Load(path).Root;
+                XDocument doc;
+                if (_peekedDoc != null && _peekedPath == path &&
+                    File.GetLastWriteTime(path) == _peekedStamp)
+                {
+                    doc = _peekedDoc;
+                    _peekedDoc = null;
+                    Dbg("Load: " + Path.GetFileName(path) + " riusa il documento gia' letto per le impostazioni");
+                }
+                else doc = XDocument.Load(path);
+                var root = doc.Root;
                 if (root == null || root.Name.LocalName != "postitnotes")
                 {
                     Dbg("Load: radice non valida in " + Path.GetFileName(path));
@@ -5186,7 +5380,9 @@ namespace PostItNote
                     if (d == null)
                     {
                         if (strict) throw new InvalidDataException("Biglietto illeggibile in " + path);
-                        Dbg("Load: biglietto illeggibile saltato in " + Path.GetFileName(path));
+                        // kept as it was: the next save writes it back unchanged
+                        _preservedNotes.Add(new XElement(el));
+                        Dbg("Load: biglietto illeggibile conservato da " + Path.GetFileName(path));
                         continue;
                     }
                     Pending.Add(d);
@@ -5200,11 +5396,7 @@ namespace PostItNote
         public static bool SaveAll()
         {
             if (RestoreInProgress || RestoreFault) return false;
-            if (_loadIncomplete)
-            {
-                Dbg("SaveAll: bloccato, alcuni dati non sono stati letti completamente");
-                return false;
-            }
+            if (_saveBlocked) { NotifySaveBlocked(); return false; }
             try
             {
                 // If the notes file was not readable and in memory there is
@@ -5223,6 +5415,9 @@ namespace PostItNote
                     Elem("settings", Settings.Global));
                 foreach (StickyNote n in new List<StickyNote>(OpenNotes))
                     root.Add(NoteElem(n.Snapshot()));
+                // the notes that could not be parsed go back into the file
+                // exactly as they were: a save never drops unreadable data
+                foreach (XElement el in _preservedNotes) root.Add(new XElement(el));
                 Directory.CreateDirectory(Folder);
                 MaybeBackup();          // before overwriting: the previous copy in .bak
                 WriteAtomic(new XDocument(root), FilePath);
