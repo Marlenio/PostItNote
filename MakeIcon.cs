@@ -24,37 +24,39 @@ static class MakeIcon
             float fold = s * 0.30f;   // dimensione dell'angolo piegato
             float r = s * 0.10f;      // raggio angoli arrotondati
 
-            var body = new GraphicsPath();
-            body.AddLines(new[]
+            using (var body = new GraphicsPath())
             {
-                new PointF(m + r, m),
-                new PointF(s - m - r, m),
-                new PointF(s - m, m + r),
-                new PointF(s - m, s - m - fold),
-                new PointF(s - m - fold, s - m),
-                new PointF(m, s - m),
-                new PointF(m, m + r),
-                new PointF(m + r, m),
-            });
-            body.CloseFigure();
-
-            using (var yellow = new SolidBrush(Color.FromArgb(255, 224, 72)))
-                g.FillPath(yellow, body);
-
-            using (var darker = new SolidBrush(Color.FromArgb(222, 186, 38)))
-                g.FillPolygon(darker, new[]
+                body.AddLines(new[]
                 {
+                    new PointF(m + r, m),
+                    new PointF(s - m - r, m),
+                    new PointF(s - m, m + r),
                     new PointF(s - m, s - m - fold),
-                    new PointF(s - m - fold, s - m - fold),
                     new PointF(s - m - fold, s - m),
+                    new PointF(m, s - m),
+                    new PointF(m, m + r),
+                    new PointF(m + r, m),
                 });
+                body.CloseFigure();
 
-            using (var pen = new Pen(Color.FromArgb(170, 140, 20), Math.Max(1f, s / 16f)))
-            {
-                float x1 = m + s * 0.20f;
-                float x2 = s - m - s * 0.14f;
-                g.DrawLine(pen, x1, m + s * 0.32f, x2, m + s * 0.32f);
-                g.DrawLine(pen, x1, m + s * 0.52f, x2, m + s * 0.52f);
+                using (var yellow = new SolidBrush(Color.FromArgb(255, 224, 72)))
+                    g.FillPath(yellow, body);
+
+                using (var darker = new SolidBrush(Color.FromArgb(222, 186, 38)))
+                    g.FillPolygon(darker, new[]
+                    {
+                        new PointF(s - m, s - m - fold),
+                        new PointF(s - m - fold, s - m - fold),
+                        new PointF(s - m - fold, s - m),
+                    });
+
+                using (var pen = new Pen(Color.FromArgb(170, 140, 20), Math.Max(1f, s / 16f)))
+                {
+                    float x1 = m + s * 0.20f;
+                    float x2 = s - m - s * 0.14f;
+                    g.DrawLine(pen, x1, m + s * 0.32f, x2, m + s * 0.32f);
+                    g.DrawLine(pen, x1, m + s * 0.52f, x2, m + s * 0.52f);
+                }
             }
         }
         return bmp;

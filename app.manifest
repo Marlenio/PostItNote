@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Embedded with csc /win32manifest:app.manifest (v1.16.9).
+<!-- Embedded with csc /win32manifest:app.manifest (v1.17.0).
      Makes the exe DPI-aware: on screens with scaling (125%, 150%) the
      program draws itself at the right size instead of being stretched
      by Windows (blurry text). To go back to the old behaviour, remove
      the /win32manifest flag from the build command. -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity version="1.16.9.0" name="PostItNote.app" type="win32"/>
+  <assemblyIdentity version="1.17.0.0" name="PostItNote.app" type="win32"/>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
       <!-- Windows 10 and 11 -->

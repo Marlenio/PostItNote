@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("PostItNote")]
 [assembly: System.Reflection.AssemblyProduct("PostItNote")]
-[assembly: System.Reflection.AssemblyVersion("1.16.11.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.16.11.0")]
+[assembly: System.Reflection.AssemblyVersion("1.17.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.17.0.0")]
 
 namespace PostItNote
 {
@@ -130,6 +130,13 @@ namespace PostItNote
     //       scrollbar takes over the text that no longer fits. The fitting takes
     //       over again when the text changes, when the width changes, or with
     //       "Adatta altezza al testo".
+    // v1.17.0: code-review hardening. Recovery is attempted from backups and
+    //       daily archives even when notes.xml is missing; incomplete or
+    //       damaged XML is never silently overwritten; close/restore/exit
+    //       operations check persistence failures; backup and archive copies
+    //       are written atomically. Link schemes are restricted to HTTP,
+    //       HTTPS and mailto. Formatting, mixed-monitor context menus,
+    //       resize limits, topmost state and GDI+ resource cleanup are fixed.
     // ---------------------------------------------------------------------
 
     static class Program
@@ -143,7 +150,7 @@ namespace PostItNote
             System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
         /// <summary>Release date, day/month/year format.</summary>
-        public const string VersioneData = "21/12/2026";
+        public const string VersioneData = "02/01/2027";
 
         [STAThread]
         static void Main()
@@ -313,10 +320,18 @@ namespace PostItNote
             var wanted = new[] { "Segoe UI", "Arial", "Verdana", "Tahoma", "Times New Roman",
                                  "Georgia", "Comic Sans MS", "Consolas", "Courier New",
                                  "Microsoft Sans Serif" };
-            var installed = new HashSet<string>(FontFamily.Families.Select(f => f.Name));
-            var list = wanted.Where(w => installed.Contains(w)).ToList();
-            if (list.Count == 0) list.Add("Microsoft Sans Serif");
-            return list;
+            var families = FontFamily.Families;
+            try
+            {
+                var installed = new HashSet<string>(families.Select(f => f.Name));
+                var list = wanted.Where(w => installed.Contains(w)).ToList();
+                if (list.Count == 0) list.Add("Microsoft Sans Serif");
+                return list;
+            }
+            finally
+            {
+                foreach (var f in families) f.Dispose();
+            }
         }
     }
 
@@ -473,6 +488,13 @@ namespace PostItNote
             SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
+        public static void SetTopMost(IntPtr hwnd, bool on)
+        {
+            if (hwnd == IntPtr.Zero) return;
+            SetWindowPos(hwnd, on ? HWND_TOPMOST : HWND_NOTOPMOST,
+                0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
+
         /// <summary>
         /// How many visible windows are above a window (0 = it is the topmost
         /// of all). Used to write the proof of the result in the logs.
@@ -526,6 +548,15 @@ namespace PostItNote
             }
         }
 
+        public static void DisposeAll()
+        {
+            lock (_gate)
+            {
+                foreach (var icon in _cache.Values) icon.Dispose();
+                _cache.Clear();
+            }
+        }
+
         private static Icon CreateNew(int size)
         {
             using (var bmp = new Bitmap(size, size))
@@ -539,44 +570,46 @@ namespace PostItNote
                 float fold = s * 0.30f;   // size of the folded corner
                 float r = s * 0.10f;      // rounded corner radius
 
-                var body = new GraphicsPath();
-                body.AddLines(new[]
+                using (var body = new GraphicsPath())
                 {
-                    new PointF(m + r, m),
-                    new PointF(s - m - r, m),
-                    new PointF(s - m, m + r),
-                    new PointF(s - m, s - m - fold),
-                    new PointF(s - m - fold, s - m),
-                    new PointF(m, s - m),
-                    new PointF(m, m + r),
-                    new PointF(m + r, m),
-                });
-                body.CloseFigure();
-
-                using (var yellow = new SolidBrush(Color.FromArgb(255, 224, 72)))
-                    g.FillPath(yellow, body);
-
-                using (var darker = new SolidBrush(Color.FromArgb(222, 186, 38)))
-                    g.FillPolygon(darker, new[]
+                    body.AddLines(new[]
                     {
+                        new PointF(m + r, m),
+                        new PointF(s - m - r, m),
+                        new PointF(s - m, m + r),
                         new PointF(s - m, s - m - fold),
-                        new PointF(s - m - fold, s - m - fold),
                         new PointF(s - m - fold, s - m),
+                        new PointF(m, s - m),
+                        new PointF(m, m + r),
+                        new PointF(m + r, m),
                     });
+                    body.CloseFigure();
 
-                using (var pen = new Pen(Color.FromArgb(170, 140, 20), Math.Max(1f, s / 16f)))
-                {
-                    float x1 = m + s * 0.20f;
-                    float x2 = s - m - s * 0.14f;
-                    g.DrawLine(pen, x1, m + s * 0.32f, x2, m + s * 0.32f);
-                    g.DrawLine(pen, x1, m + s * 0.52f, x2, m + s * 0.52f);
+                    using (var yellow = new SolidBrush(Color.FromArgb(255, 224, 72)))
+                        g.FillPath(yellow, body);
+
+                    using (var darker = new SolidBrush(Color.FromArgb(222, 186, 38)))
+                        g.FillPolygon(darker, new[]
+                        {
+                            new PointF(s - m, s - m - fold),
+                            new PointF(s - m - fold, s - m - fold),
+                            new PointF(s - m - fold, s - m),
+                        });
+
+                    using (var pen = new Pen(Color.FromArgb(170, 140, 20), Math.Max(1f, s / 16f)))
+                    {
+                        float x1 = m + s * 0.20f;
+                        float x2 = s - m - s * 0.14f;
+                        g.DrawLine(pen, x1, m + s * 0.32f, x2, m + s * 0.32f);
+                        g.DrawLine(pen, x1, m + s * 0.52f, x2, m + s * 0.52f);
+                    }
                 }
 
                 IntPtr hicon = bmp.GetHicon();
                 try
                 {
-                    Icon borrowed = Icon.FromHandle(hicon);
-                    return (Icon)borrowed.Clone();   // self-contained copy
+                    using (Icon borrowed = Icon.FromHandle(hicon))
+                        return (Icon)borrowed.Clone();   // self-contained copy
                 }
                 finally { DestroyIcon(hicon); }
             }
@@ -597,6 +630,8 @@ namespace PostItNote
 
         public TrayContext()
         {
+            try
+            {
             Store.Init(); // periodic safety autosave
             Store.DbgAlways("avvio Post-it versione " + Program.Versione +
                             "  exe: " + Application.ExecutablePath);
@@ -740,6 +775,7 @@ namespace PostItNote
                 if (_exitEvent != null) { _exitEvent.Close(); _exitEvent = null; }
                 _tray.Visible = false;
                 _tray.Dispose();
+                PostItIcon.DisposeAll();
             };
 
             // Restores the notes that were open in the previous run
@@ -1032,6 +1068,26 @@ namespace PostItNote
                 killer3.Start();
             }
 #endif
+            }
+            catch
+            {
+                Cleanup();
+                throw;
+            }
+        }
+
+        private void Cleanup()
+        {
+            if (_sessionEnding != null) SystemEvents.SessionEnding -= _sessionEnding;
+            if (_sessionEnded != null) SystemEvents.SessionEnded -= _sessionEnded;
+            if (_exitTimer != null) { _exitTimer.Stop(); _exitTimer.Dispose(); _exitTimer = null; }
+            if (_exitEvent != null) { _exitEvent.Close(); _exitEvent = null; }
+            if (_tray != null)
+            {
+                _tray.Visible = false;
+                _tray.Dispose();
+            }
+            PostItIcon.DisposeAll();
         }
 
         /// <summary>
@@ -1068,7 +1124,11 @@ namespace PostItNote
             // the new note must appear right away in the notes file and
             // in the newest backup copy, without waiting for the 600 ms of
             // calm or the 8-second periodic save
-            Store.SaveNow();
+            if (!Store.SaveNow())
+                MessageBox.Show(null,
+                    "La nota e' aperta, ma non e' stato possibile salvarla in notes.xml.\n" +
+                    "Il file precedente e' stato preservato.",
+                    "Post-it - salvataggio", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             Store.BackupNow();
             return note;
         }
@@ -1076,8 +1136,16 @@ namespace PostItNote
         /// <summary>Normal application shutdown (like "Esci" from the menu).</summary>
         private void ExitFromTray()
         {
+            if (!Store.SaveAll())
+            {
+                var answer = MessageBox.Show(null,
+                    "Il salvataggio delle note non e' riuscito.\n" +
+                    "Esci comunque senza salvare le modifiche recenti?\n" +
+                    "Il file precedente non verra' cancellato.",
+                    "Post-it - uscita", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (answer != DialogResult.Yes) return;
+            }
             Store.Exiting = true;   // the windows close, the notes stay
-            Store.SaveAll();      // saves the active notes before exiting
             _tray.Visible = false;
             ExitThread();
         }
@@ -1318,7 +1386,12 @@ namespace PostItNote
             res.Italic = _italicCheck.Checked;
             if (_titleBox != null) res.Title = _titleBox.Text;
             if (_titleBoldCheck != null) res.TitleBold = _titleBoldCheck.Checked;
-            if (_autoStartCheck != null) AutoStart.Set(_autoStartCheck.Checked);
+            if (_autoStartCheck != null && !AutoStart.Set(_autoStartCheck.Checked))
+            {
+                MessageBox.Show(this, "Non è stato possibile aggiornare l'avvio automatico di Windows.",
+                    "Post-it - proprietà", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             if (_traspPersistCheck != null) Settings.TraspPersist = _traspPersistCheck.Checked;
             _onAccept(res);
             Close();
@@ -1554,7 +1627,12 @@ namespace PostItNote
             _closeTip.SetToolTip(_close, "Chiudi post-it");
             // the ToolTip is a component, not a control: it is released
             // together with the window
-            Disposed += (s, e) => { if (_closeTip != null) _closeTip.Dispose(); };
+            Disposed += (s, e) =>
+            {
+                if (_closeTip != null) _closeTip.Dispose();
+                if (_titleFont != null) { _titleFont.Dispose(); _titleFont = null; }
+                if (_appliedFont != null) { _appliedFont.Dispose(); _appliedFont = null; }
+            };
 
             // restoring size and text of a saved note
             if (data != null)
@@ -1563,10 +1641,22 @@ namespace PostItNote
                 // below/around the saved position: a note saved on a bigger
                 // screen (or taller than the screen) does not come back with
                 // its bottom edge, and its resize grip, off screen.
-                // The position is NOT touched: the note reopens where it was.
+                // Normally the position is preserved. If the actual note would
+                // not fit below/right of the saved point, recentre it so its
+                // bottom and right resize grips remain reachable.
                 var wa = Screen.FromPoint(location).WorkingArea;
                 int w = Math.Max(MinimumSize.Width, Math.Min(data.Width, wa.Width));
                 int h = Math.Max(MinimumSize.Height, Math.Min(data.Height, MaxClientHeight()));
+                if (location.X < wa.Left || location.Y < wa.Top ||
+                    wa.Right - location.X < w || wa.Bottom - location.Y < h)
+                {
+                    location = new Point(wa.Left + Math.Max(0, (wa.Width - w) / 2),
+                                         wa.Top + Math.Max(0, (wa.Height - h) / 2));
+                    Location = location;
+                    wa = Screen.FromPoint(location).WorkingArea;
+                    w = Math.Max(MinimumSize.Width, Math.Min(data.Width, wa.Width));
+                    h = Math.Max(MinimumSize.Height, Math.Min(data.Height, MaxClientHeight()));
+                }
                 ClientSize = new Size(w, h);
                 // the height the user chose by hand is restored as such: the
                 // automatic fitting will not lengthen the note again
@@ -1621,17 +1711,24 @@ namespace PostItNote
             Store.Dbg((data != null ? "creata nota#" + NoteId + " DA FILE textlen=" + data.Text.Length + " [" + Store.Snip(data.Text) + "]"
                                     : "creata nota#" + NoteId + " NUOVA"));
 
-            // when the post-it closes, it leaves the registry and the
-            // notes file is updated (a closed note is not
-            // restored at the next startup)
+            // A user close is persisted while the note is still alive. If a
+            // write fails, cancel the close instead of losing the note.
+            FormClosing += (s, e) =>
+            {
+                if (Store.Exiting || _testNoTrace || e.CloseReason != CloseReason.UserClosing) return;
+                if (!Store.CloseNote(this))
+                {
+                    e.Cancel = true;
+                    MessageBox.Show(this,
+                        "Non e' stato possibile salvare la chiusura della nota.\n" +
+                        "La nota resta aperta: prova di nuovo o chiudi l'applicazione.",
+                        "Post-it - salvataggio", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
             FormClosed += (s, e) =>
             {
-                // if the app is the one closing (Esci, logoff, shutdown) the
-                // note STAYS in the file: the closing of the window is not
-                // a user intent and the note must be found
-                // again at the next startup
-                // a note opened by the automatic tests leaves no trace: it does
-                // not go into the history of deleted notes
+                // Application exit and automatic tests have different rules:
+                // exiting keeps the notes in the file; tests leave no history.
                 if (_testNoTrace)
                 {
                     Store.Dbg("nota#" + NoteId + " chiusa dal test: nessun storico");
@@ -1639,15 +1736,7 @@ namespace PostItNote
                     Store.SaveAll();
                     return;
                 }
-                if (Store.Exiting) { Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file"); return; }
-                Store.Dbg("nota#" + NoteId + " chiusa: rimossa dal registro");
-                // the content of the note the user closed goes into the
-                // history (notes_cestino.xml): it can still be reopened from the
-                // "Note cancellate" item of the tray bar menu
-                Store.NoteClosed(Snapshot());
-
-                Store.OpenNotes.Remove(this);
-                Store.SaveAll();
+                if (Store.Exiting) Store.Dbg("nota#" + NoteId + " chiusa per uscita: resta nel file");
             };
 
             // automatic save (with half a second of calm) on every
@@ -1939,8 +2028,8 @@ namespace PostItNote
             try
             {
                 _text.Select(idx, 1);
-                Font f = _text.SelectionFont;
-                return f == null ? 0 : f.Height;
+                using (Font f = _text.SelectionFont)
+                    return f == null ? 0 : f.Height;
             }
             catch { return 0; }
             finally { try { _text.Select(keepStart, keepLen); } catch { } }
@@ -1959,6 +2048,13 @@ namespace PostItNote
             var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
             int available = wa.Bottom - Math.Max(Top, wa.Top);
             return Math.Max(MinimumSize.Height, Math.Min(wa.Height, available));
+        }
+
+        private int MaxClientWidth()
+        {
+            var wa = Screen.FromPoint(new Point(Left, Top)).WorkingArea;
+            int available = wa.Right - Math.Max(Left, wa.Left);
+            return Math.Max(MinimumSize.Width, Math.Min(wa.Width, available));
         }
 
         /// <summary>
@@ -2412,6 +2508,7 @@ namespace PostItNote
             int l0 = Left, t0 = Top;
             var sb = new StringBuilder();
             for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
+            _testNoTrace = true;
             SetText(sb.ToString());
             FitHeightToText();          // the extreme command: fit everything
             Store.Dbg("TESTBIG: servono " + NeededTextHeight() + " px di testo, barra=" +
@@ -2482,6 +2579,7 @@ namespace PostItNote
             Location = new Point(wa.Left + 2000, wa.Bottom - 400);
             var sb = new StringBuilder();
             for (int i = 1; i <= 200; i++) sb.Append("riga di prova numero ").Append(i).Append('\n');
+            _testNoTrace = true;
             SetText(sb.ToString());
             Store.Dbg("TESTSHRINK: nota#" + NoteId + " rect=" + Left + "," + Top + " " + Width + "x" + Height +
                       " servono=" + NeededTextHeight() + " autoadatta=" + _s.AutoFit +
@@ -2505,7 +2603,7 @@ namespace PostItNote
         /// write (used by --droptest to clean up after themselves).</summary>
         public bool IsTestContent()
         {
-            return _lastTyped.StartsWith("riga di prova numero");
+            return _testNoTrace && _lastTyped.StartsWith("riga di prova numero");
         }
 
         /// <summary>Closes the note without leaving any trace (used by the
@@ -2585,6 +2683,7 @@ namespace PostItNote
             if (!IsHandleCreated) return;
             int prima = Desktops.VisibleAbove(Handle);
             Desktops.RaiseToTopOfScreen(Handle);
+            Desktops.SetTopMost(Handle, _s.OnTop);
             BringToFront();
             try { Activate(); } catch { }
             Store.Dbg("nota#" + NoteId + " aperta davanti a tutto: finestre visibili sopra di essa " +
@@ -2678,19 +2777,23 @@ namespace PostItNote
         private void UpdateFormatChecks()
         {
             Font f = null;
-            try { f = _text.SelectionFont; } catch { }
-            foreach (var it in _fmtFamilyItems)
-                it.Checked = f != null && f.Name == it.Text;
-            foreach (var it in _fmtSizeItems)
+            try
             {
-                float sz = (float)it.Tag;
-                it.Checked = f != null && Math.Abs(f.Size - sz) < 0.1f;
+                try { f = _text.SelectionFont; } catch { }
+                foreach (var it in _fmtFamilyItems)
+                    it.Checked = f != null && f.Name == it.Text;
+                foreach (var it in _fmtSizeItems)
+                {
+                    float sz = (float)it.Tag;
+                    it.Checked = f != null && Math.Abs(f.Size - sz) < 0.1f;
+                }
+                foreach (var it in _fmtStyleItems)
+                {
+                    var st = (FontStyle)it.Tag;
+                    it.Checked = f != null && (f.Style & st) == st;
+                }
             }
-            foreach (var it in _fmtStyleItems)
-            {
-                var st = (FontStyle)it.Tag;
-                it.Checked = f != null && (f.Style & st) == st;
-            }
+            finally { if (f != null) f.Dispose(); }
         }
 
         private void SelectSaved()
@@ -2767,15 +2870,19 @@ namespace PostItNote
         {
             SelectSaved();
             var f = _text.SelectionFont;
-            float size = f != null ? f.Size : _s.FontSize;
-            var style = f != null ? f.Style : FontStyle.Regular;
             try
             {
-                var nf = new Font(fam, size, style);
-                try { _text.SelectionFont = nf; }   // the box copies the format,
-                finally { nf.Dispose(); }           // it does not keep the Font object
+                float size = f != null ? f.Size : _s.FontSize;
+                var style = f != null ? f.Style : FontStyle.Regular;
+                try
+                {
+                    var nf = new Font(fam, size, style);
+                    try { _text.SelectionFont = nf; }   // the box copies the format,
+                    finally { nf.Dispose(); }           // it does not keep the Font object
+                }
+                catch { }
             }
-            catch { }
+            finally { if (f != null) f.Dispose(); }
             CaptureState(); Store.Schedule();
         }
 
@@ -2783,15 +2890,19 @@ namespace PostItNote
         {
             SelectSaved();
             var f = _text.SelectionFont;
-            string fam = f != null ? f.Name : _s.FontFamily;
-            var style = f != null ? f.Style : FontStyle.Regular;
             try
             {
-                var nf = new Font(fam, size, style);
-                try { _text.SelectionFont = nf; }
-                finally { nf.Dispose(); }
+                string fam = f != null ? f.Name : _s.FontFamily;
+                var style = f != null ? f.Style : FontStyle.Regular;
+                try
+                {
+                    var nf = new Font(fam, size, style);
+                    try { _text.SelectionFont = nf; }
+                    finally { nf.Dispose(); }
+                }
+                catch { }
             }
-            catch { }
+            finally { if (f != null) f.Dispose(); }
             CaptureState(); Store.Schedule();
         }
 
@@ -2799,15 +2910,40 @@ namespace PostItNote
         {
             var st0 = (FontStyle)((ToolStripMenuItem)sender).Tag;
             SelectSaved();
-            var f = _text.SelectionFont;
+            int start = _text.SelectionStart, len = _text.SelectionLength;
             try
             {
-                var nf = f == null ? new Font(_s.FontFamily, _s.FontSize, st0)
-                                   : new Font(f.Name, f.Size, f.Style ^ st0);
-                try { _text.SelectionFont = nf; }
-                finally { nf.Dispose(); }
+                if (len <= 0) return;
+                using (Font current = _text.SelectionFont)
+                {
+                    if (current != null)
+                    {
+                        var nf = new Font(current.Name, current.Size, current.Style ^ st0);
+                        try { _text.SelectionFont = nf; }
+                        finally { nf.Dispose(); }
+                    }
+                    else
+                    {
+                        // A mixed selection has no single SelectionFont: toggle
+                        // each character without erasing its other formatting.
+                        for (int i = 0; i < len; i++)
+                        {
+                            _text.Select(start + i, 1);
+                            using (Font f = _text.SelectionFont)
+                            {
+                                var nf = f == null
+                                    ? new Font(_s.FontFamily, _s.FontSize, st0)
+                                    : new Font(f.Name, f.Size, f.Style ^ st0);
+                                try { _text.SelectionFont = nf; }
+                                finally { nf.Dispose(); }
+                            }
+                        }
+                        _text.Select(start, len);
+                    }
+                }
             }
             catch { }
+            finally { try { _text.Select(start, len); } catch { } }
             CaptureState(); Store.Schedule();
         }
 
@@ -2818,27 +2954,48 @@ namespace PostItNote
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 string url = dlg.Url;
                 if (url.Length == 0) return;
-                if (!url.Contains("://") && !url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)
-                                       && !url.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                if (!url.Contains("://") && !url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
                     url = "http://" + url;
+                if (!IsSafeLinkUrl(url))
+                {
+                    MessageBox.Show(this, "Usare solo link HTTP, HTTPS o mailto.",
+                        "Inserisci URL", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
                 SelectSaved();
             // replaces any links already present on the selection
                 _noteLinks.RemoveAll(l => l.Start < _fmtStart + _fmtLen && l.Start + l.Len > _fmtStart);
                 _noteLinks.Add(new NoteLink { Start = _fmtStart, Len = _fmtLen, Url = url });
-                var f = _text.SelectionFont;
-                try
+                using (Font f = _text.SelectionFont)
                 {
-                    if (f != null)
-                        _text.SelectionFont = new Font(f.Name, f.Size, f.Style | FontStyle.Underline);
+                    try
+                    {
+                        if (f != null)
+                        {
+                            var nf = new Font(f.Name, f.Size, f.Style | FontStyle.Underline);
+                            try { _text.SelectionFont = nf; }
+                            finally { nf.Dispose(); }
+                        }
+                    }
+                    catch { }
                 }
-                catch { }
                 _text.SelectionColor = Color.FromArgb(0, 0, 200);
                 CaptureState(); Store.Schedule();
             }
         }
 
+        private static bool IsSafeLinkUrl(string url)
+        {
+            Uri uri;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return false;
+            return string.Equals(uri.Scheme, "http", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(uri.Scheme, "mailto", StringComparison.OrdinalIgnoreCase);
+        }
+
         private void OpenLink(string url)
         {
+            if (!IsSafeLinkUrl(url)) { Store.Dbg("link: schema non consentito"); return; }
             try
             {
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -2846,24 +3003,35 @@ namespace PostItNote
             catch (Exception ex) { Store.Dbg("link: " + ex.Message); }
         }
 
+        private void RestoreLinks()
+        {
+            _noteLinks.Clear();
+            foreach (var l in _restoreLinks)
+            {
+                if (!IsSafeLinkUrl(l.Url)) { Store.Dbg("nota#" + NoteId + " link non consentito saltato"); continue; }
+                if (l.Start >= 0 && l.Start < _text.TextLength && l.Len > 0)
+                    _noteLinks.Add(new NoteLink
+                    {
+                        Start = l.Start,
+                        Len = Math.Min(l.Len, _text.TextLength - l.Start),
+                        Url = l.Url,
+                    });
+            }
+        }
+
         private void RestoreRich()
         {
-            if (string.IsNullOrEmpty(_restoreRtf)) { CaptureState(); return; }
+            if (string.IsNullOrEmpty(_restoreRtf))
+            {
+                RestoreLinks();
+                CaptureState();
+                return;
+            }
             string plain = _lastTyped;
             try
             {
                 _text.Rtf = _restoreRtf;
-                _noteLinks.Clear();
-                foreach (var l in _restoreLinks)
-                {
-                    if (l.Start >= 0 && l.Start < _text.TextLength && l.Len > 0)
-                        _noteLinks.Add(new NoteLink
-                        {
-                            Start = l.Start,
-                            Len = Math.Min(l.Len, _text.TextLength - l.Start),
-                            Url = l.Url,
-                        });
-                }
+                RestoreLinks();
                 Store.Dbg("nota#" + NoteId + " ripristinati RTF e " + _noteLinks.Count + " link");
             }
             catch (Exception ex)
@@ -2994,13 +3162,20 @@ namespace PostItNote
             int endOld = oldText.Length, endNew = newText.Length;
             while (endOld > p && endNew > p && oldText[endOld - 1] == newText[endNew - 1]) { endOld--; endNew--; }
             int delta = endNew - endOld;
-            if (delta == 0) return;
             foreach (var l in _noteLinks)
             {
-                if (l.Start >= endOld) l.Start += delta;      // change before the link
-                else if (l.Start + l.Len <= p) { }            // change after the link
-                else l.Len += delta;                          // change inside the link
-                if (l.Start < 0) l.Start = 0;
+                bool overlaps = l.Start < endOld && l.Start + l.Len > p;
+                if (overlaps)
+                {
+                    // A partially replaced link cannot be mapped reliably:
+                    // remove it instead of leaving coordinates on wrong text.
+                    l.Len = 0;
+                }
+                else if (l.Start >= endOld)
+                {
+                    l.Start += delta;   // change before the link
+                    if (l.Start < 0) l.Start = 0;
+                }
             }
             _noteLinks.RemoveAll(l => l.Len <= 0);
         }
@@ -3070,8 +3245,11 @@ namespace PostItNote
                 {
                     var mi = (MinMaxInfo)Marshal.PtrToStructure(m.LParam, typeof(MinMaxInfo));
                     int maxH = MaxClientHeight();
+                    int maxW = MaxClientWidth();
                     if (mi.MaxTrackSize.Y > maxH) mi.MaxTrackSize = new Point(mi.MaxTrackSize.X, maxH);
                     if (mi.MaxSize.Y > maxH) mi.MaxSize = new Point(mi.MaxSize.X, maxH);
+                    if (mi.MaxTrackSize.X > maxW) mi.MaxTrackSize = new Point(maxW, mi.MaxTrackSize.Y);
+                    if (mi.MaxSize.X > maxW) mi.MaxSize = new Point(maxW, mi.MaxSize.Y);
                     Marshal.StructureToPtr(mi, m.LParam, false);
                 }
                 catch (Exception ex) { Store.Dbg("nota#" + NoteId + " limiti dimensione: " + ex.Message); }
@@ -3255,21 +3433,28 @@ namespace PostItNote
         {
             if (m.Msg == 0x007B /* WM_CONTEXTMENU */)
             {
-                int lp = m.LParam.ToInt32();
-                var screen = new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF));
-                if (SelectionLength > 0 && screen.X >= 0 && screen.Y >= 0)
+                bool fromKeyboard = m.LParam.ToInt32() == -1;
+                if (SelectionLength > 0)
                 {
-                    int idx = GetCharIndexFromPosition(PointToClient(screen));
-                    if (idx >= SelectionStart && idx < SelectionStart + SelectionLength)
+                    bool onSelection = fromKeyboard;
+                    if (!fromKeyboard)
+                    {
+                        int lp = m.LParam.ToInt32();
+                        var screen = new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF));
+                        int idx = GetCharIndexFromPosition(PointToClient(screen));
+                        onSelection = idx >= SelectionStart && idx < SelectionStart + SelectionLength;
+                    }
+                    if (onSelection)
                     {
                         if (FormatMenuRequested != null) FormatMenuRequested();
                         m.Result = IntPtr.Zero;
                         return;
                     }
                 }
-                if (Parent != null)
+                Form owner = FindForm();
+                if (owner != null)
                 {
-                    SendMessage(Parent.Handle, 0x007B, Handle, m.LParam);
+                    SendMessage(owner.Handle, 0x007B, Handle, m.LParam);
                     return;
                 }
             }
@@ -3296,12 +3481,13 @@ namespace PostItNote
             ToolStripDropDown ts = null;
             int w = 8 + 5 * 30;
             var panel = new Panel { Size = new Size(w, 26 + 5 * 26 + 56 + 8) };
+            var titleFont = new Font("Segoe UI", 8.25f, FontStyle.Bold);
             panel.Controls.Add(new Label
             {
                 Text = title,
                 AutoSize = true,
                 Location = new Point(8, 6),
-                Font = new Font("Segoe UI", 8.25f, FontStyle.Bold),
+                Font = titleFont,
             });
             for (int i = 0; i < Sw.Length; i++)
             {
@@ -3345,6 +3531,8 @@ namespace PostItNote
 
             ts = new ToolStripDropDown { AutoSize = true };
             ts.Items.Add(new ToolStripControlHost(panel));
+            ts.Closed += (s, e) => ts.Dispose();
+            ts.Disposed += (s, e) => { panel.Dispose(); titleFont.Dispose(); };
             ts.Show(Cursor.Position);
         }
     }
@@ -3783,8 +3971,17 @@ namespace PostItNote
         /// we refill the list again (same thread as the interface).</summary>
         private void OnTrashChanged()
         {
-            if (!IsHandleCreated || IsDisposed) return;
-            BeginInvoke(new Action(delegate { RefreshList(); }));
+            if (!IsHandleCreated || IsDisposed || Disposing) return;
+            try
+            {
+                BeginInvoke(new Action(delegate
+                {
+                    if (IsDisposed || Disposing || !IsHandleCreated) return;
+                    RefreshList();
+                }));
+            }
+            catch (ObjectDisposedException) { }
+            catch (InvalidOperationException) { }
         }
 
         /// <summary>Fills the list from the newest to the oldest; each row
@@ -3813,9 +4010,11 @@ namespace PostItNote
             // the title carries the same count as the menu item: so it cannot
             // happen to see two different numbers
             Text = "Note cancellate - storico (" + items.Count + ")";
-            _hint.Text = items.Count + " note cancellate nello storico. Si conservano " + Store.TrashKeepDays +
-                         " giorni (al massimo " + Store.TrashKeep + "), poi spariscono da sole. " +
-                         "Doppio clic su una riga = riapri la nota.";
+            _hint.Text = Store.TrashLoadFailed
+                ? "Lo storico non e' stato letto completamente. I salvataggi sono bloccati per preservare i dati."
+                : items.Count + " note cancellate nello storico. Si conservano " + Store.TrashKeepDays +
+                  " giorni (al massimo " + Store.TrashKeep + "), poi spariscono da sole. " +
+                  "Doppio clic su una riga = riapri la nota.";
             UpdateButtons();
         }
 
@@ -3853,8 +4052,23 @@ namespace PostItNote
             // really opened: if something fails the entry stays where it is
             var n = new StickyNote(d);
             n.Show();
-            Store.TakeFromTrash(id);
-            Store.SaveNow();
+            if (!Store.SaveNow())
+            {
+                MessageBox.Show(this,
+                    "La nota e' aperta, ma non e' stato possibile salvarla in notes.xml.\n" +
+                    "La voce e' rimasta nello storico: prova di nuovo.",
+                    "Note cancellate", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            if (!Store.RemoveFromTrash(id))
+            {
+                MessageBox.Show(this,
+                    "La nota e' aperta e salvata, ma lo storico non e' stato aggiornato.\n" +
+                    "La voce e' stata conservata per evitare perdite.",
+                    "Note cancellate", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                RefreshList();
+                return;
+            }
             RefreshList();
             MessageBox.Show(this,
                 "La nota e' stata riaperta sullo schermo (dove stava prima)\n" +
@@ -3874,7 +4088,12 @@ namespace PostItNote
                     "Dopo non sara' piu' possibile riaprire la nota.",
                     "Note cancellate", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
                 != DialogResult.Yes) return;
-            Store.DropFromTrash(id);
+            if (!Store.DropFromTrash(id))
+            {
+                MessageBox.Show(this, "Non e' stato possibile aggiornare lo storico.",
+                    "Note cancellate", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             RefreshList();
         }
 
@@ -3894,7 +4113,12 @@ namespace PostItNote
                     "toccate.",
                     "Note cancellate", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
                 != DialogResult.Yes) return;
-            Store.PurgeTrash();
+            if (!Store.PurgeTrash())
+            {
+                MessageBox.Show(this, "Non e' stato possibile svuotare lo storico.",
+                    "Note cancellate", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             RefreshList();
         }
     }
@@ -4028,6 +4252,10 @@ namespace PostItNote
         // "empty" notes.xml is written, because deleting what could not be
         // read is the worst way to lose the notes
         private static bool _loadFailed = false;
+        // A valid XML file can still contain unreadable notes. In that case
+        // saving the healthy subset would delete the unreadable data.
+        private static bool _loadIncomplete = false;
+        private static bool _recoveredCopy = false;
         private static System.Windows.Forms.Timer _autoSaveTimer;
         private static System.Windows.Forms.Timer _periodicTimer;
         private static System.Windows.Forms.Timer _backupTimer;
@@ -4121,7 +4349,7 @@ namespace PostItNote
         /// length but the content full of zeros: it must not be used either as the
         /// source of the notes or as a backup copy (otherwise it poisons the stack).
         /// </summary>
-        private static bool IsSaneXml(string path)
+        private static bool IsSaneXml(string path, string expectedRoot)
         {
             try
             {
@@ -4129,24 +4357,30 @@ namespace PostItNote
                 byte[] raw = File.ReadAllBytes(path);
                 if (raw.Length == 0) return false;
                 for (int i = 0; i < raw.Length; i++) if (raw[i] == 0) return false;
-                XDocument.Load(path);
-                return true;
+                var root = XDocument.Load(path).Root;
+                return root != null && root.Name.LocalName == expectedRoot;
             }
             catch (Exception ex) { Dbg("controllo " + Path.GetFileName(path) + ": " + ex.Message); return false; }
         }
 
         /// <summary>Sets aside an unreadable notes file without deleting it:
         /// it takes a name with the date, so it stays there to be read by hand.</summary>
-        private static void QuarantineBroken(string path)
+        private static bool QuarantineBroken(string path)
         {
             try
             {
-                if (!File.Exists(path)) return;
-                string dst = path + ".corrotto-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                if (!File.Exists(path)) return true;
+                string dst = path + ".corrotto-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") +
+                             "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
                 File.Move(path, dst);
                 Dbg("Load: file danneggiato messo da parte in " + Path.GetFileName(dst));
+                return true;
             }
-            catch (Exception ex) { Dbg("Load: spostamento file danneggiato: " + ex.Message); }
+            catch (Exception ex)
+            {
+                Dbg("Load: spostamento file danneggiato: " + ex.Message);
+                return false;
+            }
         }
 
         /// <summary>
@@ -4170,6 +4404,26 @@ namespace PostItNote
                 }
                 if (File.Exists(path)) File.Replace(tmp, path, null);
                 else File.Move(tmp, path);
+            }
+            catch
+            {
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
+            }
+        }
+
+        /// <summary>Copies a file through a temporary file and replaces the
+        /// destination only after the copy has been flushed to disk.</summary>
+        private static void CopyAtomic(string source, string destination)
+        {
+            string tmp = destination + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.Copy(source, tmp);
+                using (var fs = new FileStream(tmp, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    fs.Flush(true);
+                if (File.Exists(destination)) File.Replace(tmp, destination, null);
+                else File.Move(tmp, destination);
             }
             catch
             {
@@ -4204,23 +4458,18 @@ namespace PostItNote
             if (RestoreInProgress || RestoreFault) return;
             try
             {
-                if (!IsSaneXml(FilePath)) { Dbg("backup: saltato, notes.xml non integra"); return; }
+                if (!IsSaneXml(FilePath, "postitnotes")) { Dbg("backup: saltato, notes.xml non integra"); return; }
 
-                // we start from the bottom: place 3 is freed and the others
-                // are moved up by one number (from the oldest to the newest,
-                // so every destination is free)
-                for (int slot = BackupSlots; slot >= 1; slot--)
-                {
-                    string old = BackupPath(slot);
-                    if (!File.Exists(old)) continue;
-                    if (slot == BackupSlots) File.Delete(old);
-                    else File.Move(old, BackupPath(slot + 1));
-                }
-
-                File.Copy(FilePath, BackupPath(1), true);
-                // File.Copy keeps the date of the copied file: here we
-                // update it, so looking at the folder you can see when the
-                // backup was really made
+                // Copy from the oldest to the newest. Each destination is
+                // replaced atomically; if a later copy fails, the previous
+                // files are still present and no partial copy is exposed.
+                if (File.Exists(BackupPath(2)))
+                    CopyAtomic(BackupPath(2), BackupPath(3));
+                if (File.Exists(BackupPath(1)))
+                    CopyAtomic(BackupPath(1), BackupPath(2));
+                CopyAtomic(FilePath, BackupPath(1));
+                // CopyAtomic keeps the date of the copied file: update it so
+                // the folder shows when the backup was really made.
                 File.SetLastWriteTime(BackupPath(1), DateTime.Now);
                 _lastBackup = DateTime.Now;
                 RestartBackupTimer();
@@ -4248,10 +4497,10 @@ namespace PostItNote
         /// of calm: it is used when a note is born, because notes.xml must
         /// contain it right away (and not only after the periodic save).
         /// </summary>
-        public static void SaveNow()
+        public static bool SaveNow()
         {
             if (_autoSaveTimer != null) _autoSaveTimer.Stop();
-            SaveAll();
+            return SaveAll();
         }
 
         /// <summary>
@@ -4269,8 +4518,8 @@ namespace PostItNote
             if ((DateTime.Now - _lastBackup).TotalMilliseconds >= BackupEveryMs) { Backup(); return; }
             try
             {
-                if (!IsSaneXml(FilePath)) { Dbg("backup subito: saltato, notes.xml non integra"); return; }
-                File.Copy(FilePath, BackupPath(1), true);
+                if (!IsSaneXml(FilePath, "postitnotes")) { Dbg("backup subito: saltato, notes.xml non integra"); return; }
+                CopyAtomic(FilePath, BackupPath(1));
                 File.SetLastWriteTime(BackupPath(1), DateTime.Now);
                 _lastBackup = DateTime.Now;
                 RestartBackupTimer();   // the next turn: two minutes from this copy
@@ -4293,7 +4542,7 @@ namespace PostItNote
                 if (!File.Exists(FilePath)) return;
                 if (!File.Exists(BackupPath(1)) && File.Exists(LegacyBackupPath))
                 {
-                    File.Copy(LegacyBackupPath, BackupPath(1), true);
+                    CopyAtomic(LegacyBackupPath, BackupPath(1));
                     File.SetLastWriteTime(BackupPath(1), File.GetLastWriteTime(LegacyBackupPath));
                     File.Delete(LegacyBackupPath);
                     Dbg("backup: " + Path.GetFileName(LegacyBackupPath) + " recuperata in " +
@@ -4331,9 +4580,14 @@ namespace PostItNote
             try
             {
                 string dst = DayArchivePath(DateTime.Today);
-                if (File.Exists(dst)) return;
-                if (!IsSaneXml(FilePath)) return;
-                File.Copy(FilePath, dst);
+                if (File.Exists(dst))
+                {
+                    if (IsSaneXml(dst, "postitnotes")) return;
+                    // Preserve an invalid archive instead of overwriting it.
+                    if (!QuarantineBroken(dst)) return;
+                }
+                if (!IsSaneXml(FilePath, "postitnotes")) return;
+                CopyAtomic(FilePath, dst);
                 File.SetLastWriteTime(dst, DateTime.Now);
                 Dbg("archivio: " + Path.GetFileName(dst) + " = la copia di oggi");
                 PruneDayArchives();
@@ -4389,20 +4643,29 @@ namespace PostItNote
 
         /// <summary>Reads a "note" element (of notes.xml, of a copy or of the
         /// history) and makes a NoteData of it; null only if the element is
-        /// not recoverable in any way. The single corrupted fields do not
-        /// lose the note: they are replaced with default values and
-        /// noted in the log.</summary>
-        private static NoteData ReadNote(XElement el)
+        /// not recoverable in any way. Damaged settings are replaced with
+        /// defaults and logged, but the incomplete file is protected from
+        /// being overwritten; damaged text/RTF makes the note unrecoverable.</summary>
+        private static NoteData ReadNote(XElement el, bool notesFile)
         {
             try
             {
                 var s = new NoteSettings();
                 try { ReadInto(s, el); }
-                catch (Exception ex) { Dbg("  impostazioni nota non leggibili, uso quelle predefinite: " + ex.Message); }
+                catch (Exception ex)
+                {
+                    // Do not keep a partially read settings object.
+                    s = new NoteSettings();
+                    if (notesFile) _loadIncomplete = true;
+                    else _trashLoadFailed = true;
+                    Dbg("  impostazioni nota non leggibili, uso quelle predefinite: " + ex.Message);
+                }
+                XAttribute textAttr = el.Attribute("text");
+                if (textAttr == null) throw new InvalidDataException("attributo text mancante");
                 var d = new NoteData
                 {
                     Settings = s,
-                    Text = DecodeB64(el.Attribute("text"), "text"),
+                    Text = DecodeB64(textAttr, "text"),
                     Rtf = DecodeB64(el.Attribute("rtf"), "rtf"),
                     Left = IntAttr(el, "left", 0),
                     Top = IntAttr(el, "top", 0),
@@ -4430,23 +4693,25 @@ namespace PostItNote
             }
             catch (Exception ex)
             {
-                SkippedNotes++;
+                if (notesFile) { SkippedNotes++; _loadIncomplete = true; }
+                else _trashLoadFailed = true;
                 Dbg("lettura biglietto: elemento non recuperabile, saltato: " + ex.Message);
                 return null;
             }
         }
 
-        /// <summary>Decodes a Base64 attribute: if it is corrupted it does not
-        /// lose the note, it returns the empty text and notes it in the log.</summary>
+        /// <summary>Decodes a Base64 attribute. A missing optional attribute
+        /// means empty; a corrupted non-empty value is an error and makes the
+        /// containing note unrecoverable instead of silently replacing it.</summary>
         private static string DecodeB64(XAttribute a, string what)
         {
+            if (a == null) return "";
             string v = (string)a;
             if (string.IsNullOrEmpty(v)) return "";
-            try { return Encoding.UTF8.GetString(Convert.FromBase64String(v)); }
+            try { return new UTF8Encoding(false, true).GetString(Convert.FromBase64String(v)); }
             catch (Exception ex)
             {
-                Dbg("  attributo " + what + " corrotto, testo vuoto al suo posto: " + ex.Message);
-                return "";
+                throw new InvalidDataException("attributo " + what + " corrotto: " + ex.Message);
             }
         }
 
@@ -4488,6 +4753,7 @@ namespace PostItNote
         }
 
         private static List<TrashItem> _trash;   // the history, once read
+        private static bool _trashLoadFailed = false;
 
         /// <summary>Reads notes_cestino.xml the first time; then it stays in memory.</summary>
         public static List<TrashItem> LoadTrash()
@@ -4497,18 +4763,24 @@ namespace PostItNote
             try
             {
                 if (!File.Exists(TrashPath)) return _trash;
-                if (!IsSaneXml(TrashPath))
+                if (!IsSaneXml(TrashPath, "postittrash"))
                 {
-                    Dbg("cestino: lo storico non era leggibile, messo da parte");
-                    QuarantineBroken(TrashPath);
+                    _trashLoadFailed = true;
+                    Dbg("cestino: lo storico non era leggibile; salvataggi bloccati");
+                    if (!QuarantineBroken(TrashPath))
+                        Dbg("cestino: impossibile preservare il file originale");
                     return _trash;
                 }
                 var root = XDocument.Load(TrashPath).Root;
-                if (root == null) return _trash;
+                if (root == null || root.Name.LocalName != "postittrash")
+                {
+                    _trashLoadFailed = true;
+                    return _trash;
+                }
                 foreach (var el in root.Elements("note"))
                 {
-                    var d = ReadNote(el);
-                    if (d == null) continue;
+                    var d = ReadNote(el, false);
+                    if (d == null) { _trashLoadFailed = true; continue; }
                     DateTime when;
                     string stamp = (string)el.Attribute("closed");
                     if (!DateTime.TryParseExact(stamp, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture,
@@ -4530,12 +4802,21 @@ namespace PostItNote
                         " giorni, eliminate = " + (prima - _trash.Count));
                 Dbg("cestino: note cancellate nello storico = " + _trash.Count);
             }
-            catch (Exception ex) { Dbg("cestino lettura: " + ex.Message); }
+            catch (Exception ex)
+            {
+                _trashLoadFailed = true;
+                Dbg("cestino lettura: " + ex.Message);
+            }
             return _trash;
         }
 
-        private static void SaveTrash()
+        private static bool SaveTrash()
         {
+            if (_trashLoadFailed)
+            {
+                Dbg("cestino scrittura: bloccato, storico non letto completamente");
+                return false;
+            }
             try
             {
                 var root = new XElement("postittrash");
@@ -4548,29 +4829,80 @@ namespace PostItNote
                 }
                 Directory.CreateDirectory(Folder);
                 WriteAtomic(new XDocument(root), TrashPath);
+                return true;
             }
-            catch (Exception ex) { Dbg("cestino scrittura: " + ex.Message); }
+            catch (Exception ex) { Dbg("cestino scrittura: " + ex.Message); return false; }
+        }
+
+        /// <summary>Persists a user close as one operation: the note is put in
+        /// the history first, then removed from notes.xml. If either write
+        /// fails, the close is cancelled and the note remains open.</summary>
+        public static bool CloseNote(StickyNote n)
+        {
+            if (n == null) return false;
+            NoteData d;
+            try { d = n.Snapshot(); }
+            catch { return false; }
+            bool blank = string.IsNullOrEmpty((d.Text ?? "").Trim()) &&
+                         string.IsNullOrEmpty((d.Settings.Title ?? "").Trim());
+            List<TrashItem> items = null;
+            List<TrashItem> original = null;
+            TrashItem item = null;
+            if (!blank)
+            {
+                items = LoadTrash();
+                if (_trashLoadFailed) return false;
+                original = new List<TrashItem>(items);
+                item = new TrashItem { Data = d, ClosedAt = DateTime.Now };
+                items.Add(item);
+                PruneTrash(items);
+                if (!SaveTrash())
+                {
+                    items.Clear(); items.AddRange(original);
+                    return false;
+                }
+            }
+            OpenNotes.Remove(n);
+            if (!SaveAll())
+            {
+                OpenNotes.Add(n);
+                if (item != null)
+                {
+                    items.Clear(); items.AddRange(original);
+                    SaveTrash(); // best-effort rollback; the original notes.xml is still intact
+                }
+                return false;
+            }
+            if (item != null) RaiseTrashChanged();
+            return true;
         }
 
         /// <summary>Registers in the history the note the user has just
         /// closed. An empty note is not registered: it would have been closed by
         /// mistake and there is nothing to recover.</summary>
-        public static void NoteClosed(NoteData d)
+        public static bool NoteClosed(NoteData d)
         {
             try
             {
-                if (d == null) return;
+                if (d == null) return true;
                 bool blank = string.IsNullOrEmpty((d.Text ?? "").Trim()) &&
                              string.IsNullOrEmpty((d.Settings.Title ?? "").Trim());
-                if (blank) { Dbg("cestino: nota vuota chiusa, non registrata"); return; }
+                if (blank) { Dbg("cestino: nota vuota chiusa, non registrata"); return true; }
                 List<TrashItem> items = LoadTrash();
-                items.Add(new TrashItem { Data = d, ClosedAt = DateTime.Now });
+                var original = new List<TrashItem>(items);
+                var item = new TrashItem { Data = d, ClosedAt = DateTime.Now };
+                items.Add(item);
                 PruneTrash(items);
-                SaveTrash();
+                if (!SaveTrash())
+                {
+                    items.Clear(); items.AddRange(original);
+                    return false;
+                }
                 RaiseTrashChanged();
                 Dbg("cestino: nota cancellata registrata [" + Snip(d.Text) + "] - note cancellate nello storico = " + items.Count);
+                return true;
             }
-            catch (Exception ex) { Dbg("cestino registrazione: " + ex.Message); }
+            catch (Exception ex) { Dbg("cestino registrazione: " + ex.Message); return false; }
         }
 
         private static void PruneTrash(List<TrashItem> items)
@@ -4597,41 +4929,68 @@ namespace PostItNote
             List<TrashItem> items = LoadTrash();
             int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
             if (i < 0) return null;
-            NoteData d = items[i].Data;
+            TrashItem removed = items[i];
             items.RemoveAt(i);
-            SaveTrash();
+            if (!SaveTrash()) { items.Insert(i, removed); return null; }
             RaiseTrashChanged();
-            Dbg("cestino: nota ripristinata [" + Snip(d.Text) + "] - restano " + items.Count);
-            return d;
+            Dbg("cestino: nota ripristinata [" + Snip(removed.Data.Text) + "] - restano " + items.Count);
+            return removed.Data;
         }
 
-        /// <summary>Removes an entry from the history without reopening anything.</summary>
-        public static void DropFromTrash(string id)
+        /// <summary>Removes an entry only after the reopened note has been
+        /// saved in notes.xml. If the history write fails, the entry is put
+        /// back in memory and the original file is left untouched.</summary>
+        public static bool RemoveFromTrash(string id)
         {
             List<TrashItem> items = LoadTrash();
             int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
-            if (i < 0) return;
+            if (i < 0) return false;
+            TrashItem removed = items[i];
             items.RemoveAt(i);
-            SaveTrash();
+            if (!SaveTrash()) { items.Insert(i, removed); return false; }
+            RaiseTrashChanged();
+            return true;
+        }
+
+        /// <summary>Removes an entry from the history without reopening anything.</summary>
+        public static bool DropFromTrash(string id)
+        {
+            List<TrashItem> items = LoadTrash();
+            int i = items.FindIndex(delegate(TrashItem t) { return t.Id == id; });
+            if (i < 0) return false;
+            TrashItem removed = items[i];
+            items.RemoveAt(i);
+            if (!SaveTrash()) { items.Insert(i, removed); return false; }
             RaiseTrashChanged();
             Dbg("cestino: eliminata dallo storico - restano " + items.Count);
+            return true;
         }
 
         /// <summary>Deletes the whole history of the deleted notes (purge).</summary>
-        public static void PurgeTrash()
+        public static bool PurgeTrash()
         {
-            int n = LoadTrash().Count;
-            LoadTrash().Clear();
+            List<TrashItem> items = LoadTrash();
+            if (_trashLoadFailed) return false;
+            int n = items.Count;
+            var original = new List<TrashItem>(items);
+            items.Clear();
             try
             {
                 if (File.Exists(TrashPath)) File.Delete(TrashPath);
                 RaiseTrashChanged();
                 Dbg("cestino: storico svuotato (" + n + " note cancellate eliminate)");
+                return true;
             }
-            catch (Exception ex) { Dbg("cestino svuotamento: " + ex.Message); }
+            catch (Exception ex)
+            {
+                items.AddRange(original);
+                Dbg("cestino svuotamento: " + ex.Message);
+                return false;
+            }
         }
 
         public static int TrashCount { get { return LoadTrash().Count; } }
+        public static bool TrashLoadFailed { get { LoadTrash(); return _trashLoadFailed; } }
 
         /// <summary>Loads the notes and, if some note was not
         /// recoverable, tells the user about it instead of letting it go
@@ -4639,88 +4998,115 @@ namespace PostItNote
         public static void Load()
         {
             LoadCore();
+            if (_loadIncomplete && string.IsNullOrEmpty(LoadProblem))
+                LoadProblem = "Alcuni dati delle note non sono stati letti completamente.\n" +
+                    "I salvataggi automatici sono bloccati per preservare il file originale.";
             if (SkippedNotes > 0)
             {
                 string skip = "Durante il caricamento " + SkippedNotes +
-                    " biglietto/i non si sono potuti leggere del tutto e sono stati saltati.\n" +
-                    "Se il testo di qualche biglietto risulta vuoto, e' perche' il dato\n" +
-                    "corrotto e' stato sostituito con testo vuoto (posizione e impostazioni\n" +
-                    "conservate). I dettagli sono nel file debug.log.";
+                    " biglietto/i non si sono potuti leggere del tutto.\n" +
+                    "Per preservare i dati non letti, i salvataggi automatici sono bloccati.\n" +
+                    "I dettagli sono nel file debug.log.";
                 LoadProblem = string.IsNullOrEmpty(LoadProblem) ? skip : LoadProblem + "\n\n" + skip;
             }
         }
 
         private static void LoadCore()
         {
-            if (!File.Exists(FilePath)) { Dbg("Load: file assente"); return; }
-
-            if (IsSaneXml(FilePath))
+            _recoveredCopy = false;
+            bool mainExists = File.Exists(FilePath);
+            if (mainExists && IsSaneXml(FilePath, "postitnotes"))
             {
-                if (!TryLoadFrom(FilePath, false))
-                    throw new InvalidDataException("notes.xml leggibile ma ripristino dei dati incompleto: file preservato.");
-                SeedBackup();
-                return;
+                _loadIncomplete = false;
+                if (TryLoadFrom(FilePath, false))
+                {
+                    SeedBackup();
+                    return;
+                }
             }
 
-            // notes.xml is unreadable (violent shutdown, crash, hand
-            // edits): before losing it the newest backup copy still
-            // intact is looked for and we restart from that, setting the
-            // rotten file aside with a name that carries the date.
-            Dbg("Load: " + Path.GetFileName(FilePath) + " illeggibile, provo le copie di backup");
+            Dbg(mainExists
+                ? "Load: notes.xml illeggibile o non valido, provo le copie di backup"
+                : "Load: notes.xml assente, provo le copie di backup e gli archivi");
+
+            // A missing main file is not a reason to skip recovery: an empty
+            // new file must never hide valid backups or daily archives.
             for (int slot = 1; slot <= BackupSlots; slot++)
             {
                 string b = BackupPath(slot);
-                if (!IsSaneXml(b)) { Dbg("  copia " + slot + ": assente o illeggibile"); continue; }
-                if (!TryLoadFrom(b, true)) { Pending.Clear(); continue; }
-                QuarantineBroken(FilePath);
-                _loadFailed = true;
+                if (!IsSaneXml(b, "postitnotes")) continue;
+                _loadIncomplete = false;
+                if (!TryLoadFrom(b, true) || _loadIncomplete)
+                {
+                    Pending.Clear();
+                    continue;
+                }
+                if (mainExists && !QuarantineBroken(FilePath))
+                {
+                    Pending.Clear();
+                    _loadFailed = true;
+                    _loadIncomplete = true;
+                    LoadProblem = "notes.xml non e' leggibile e non e' stato possibile preservarlo.\n" +
+                        "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
+                    return;
+                }
+                _loadFailed = mainExists;
+                _recoveredCopy = true;
                 Dbg("Load: note recuperate da " + Path.GetFileName(b) + " = " + Pending.Count);
-                LoadProblem =
-                    "Il file delle note (" + Path.GetFileName(FilePath) + ") era danneggiato e non era leggibile.\n" +
-                    "\n\nHo caricato " + Pending.Count + " biglietto/i dalla copia " + Path.GetFileName(b) + ", e ho messo da parte\n" +
-                    "il file danneggiato nella cartella\n" + Folder + "\n" +
-                    "(nome notes.xml.corrotto-...): guardalo tu prima di cancellarlo.\n" +
-                    "\n\nFinche' non c'e' nessun biglietto aperto, notes.xml non viene riscritto.";
+                LoadProblem = "notes.xml era assente o danneggiato. Ho caricato " + Pending.Count +
+                    " biglietto/i dalla copia " + Path.GetFileName(b) + ".";
                 return;
             }
 
-            // neither notes.xml nor the three backup copies can be read: last
-            // attempt with the daily archive, from the newest to the oldest
-            string[] arch = Directory.GetFiles(Folder, DayArchivePattern);
+            string[] arch = Directory.Exists(Folder)
+                ? Directory.GetFiles(Folder, DayArchivePattern) : new string[0];
             System.Array.Sort(arch, delegate(string a, string b)
             {
                 return string.Compare(Path.GetFileName(b), Path.GetFileName(a), StringComparison.Ordinal);
             });
             foreach (string a in arch)
             {
-                if (!IsSaneXml(a)) { Dbg("  archivio " + Path.GetFileName(a) + ": illeggibile"); continue; }
-                if (!TryLoadFrom(a, true)) { Pending.Clear(); continue; }
-                QuarantineBroken(FilePath);
-                _loadFailed = true;
+                if (!IsSaneXml(a, "postitnotes")) continue;
+                _loadIncomplete = false;
+                if (!TryLoadFrom(a, true) || _loadIncomplete)
+                {
+                    Pending.Clear();
+                    continue;
+                }
+                if (mainExists && !QuarantineBroken(FilePath))
+                {
+                    Pending.Clear();
+                    _loadFailed = true;
+                    _loadIncomplete = true;
+                    LoadProblem = "notes.xml non e' leggibile e non e' stato possibile preservarlo.\n" +
+                        "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
+                    return;
+                }
+                _loadFailed = mainExists;
+                _recoveredCopy = true;
                 Dbg("Load: note recuperate dall'archivio " + Path.GetFileName(a) + " = " + Pending.Count);
-                LoadProblem =
-                    "Il file delle note (" + Path.GetFileName(FilePath) + ") era danneggiato e le tre copie\n" +
-                    "di backup non erano utilizzabili: ho ricaricato i biglietti dalla copia\n" +
-                    "dell'archivio giornaliero " + Path.GetFileName(a) + ".\n" +
-                    "\n\nIl file danneggiato e' stato messo da parte nella cartella\n" + Folder + "\n" +
-                    "(nome notes.xml.corrotto-...): guardalo tu prima di cancellarlo.\n" +
-                    "\n\nFinche' non c'e' nessun biglietto aperto, notes.xml non viene riscritto.";
+                LoadProblem = "notes.xml era assente o danneggiato. Ho caricato " + Pending.Count +
+                    " biglietto/i dall'archivio " + Path.GetFileName(a) + ".";
                 return;
             }
 
-            QuarantineBroken(FilePath);
             _loadFailed = true;
-            Dbg("Load: nessuna copia di backup ne' archivio giornaliero utilizzabile");
-            LoadProblem =
-                "Il file delle note (" + Path.GetFileName(FilePath) + ") era danneggiato e nessuna delle tre\n" +
-                "copie di backup, tanto meno l'archivio giornaliero, era utilizzabile: i biglietti\n" +
-                "non sono stati caricati.\n" +
-                "\n\nIl file danneggiato e' stato messo da parte nella cartella\n" + Folder + "\n" +
-                "(nome notes.xml.corrotto-...), cosi' si puo' ancora provare a recuperarlo.\n" +
-                "Nella stessa cartella ci sono anche i notes_giorno-AAAAMMGG.xml: se uno contiene\n" +
-                "i biglietti perduti lo si puo' aprire con un editor di testo.\n" +
-                "\n\nFinche' non c'e' nessun biglietto aperto notes.xml non viene riscritto, per non\n" +
-                "cancellare nulla di quello che potrebbe ancora essere recuperabile.";
+            if (mainExists)
+            {
+                bool quarantined = QuarantineBroken(FilePath);
+                _loadIncomplete = true; // never overwrite an unreadable original
+                LoadProblem = quarantined
+                    ? "notes.xml era danneggiato e nessuna copia di backup o archivio era utilizzabile.\n" +
+                      "Il file originale e' stato preservato con nome notes.xml.corrotto-... .\n" +
+                      "I salvataggi sono bloccati fino a recupero manuale."
+                    : "notes.xml era danneggiato e non e' stato possibile preservarlo.\n" +
+                      "I salvataggi sono bloccati per non cancellare i dati ancora recuperabili.";
+            }
+            else
+            {
+                LoadProblem = "notes.xml non esiste e non sono state trovate copie di backup o archivi utilizzabili.";
+            }
+            Dbg("Load: nessuna copia di backup o archivio giornaliero utilizzabile");
         }
 
         /// <summary>If the "Mantieni la trasparenza al riavvio" checkbox is
@@ -4742,13 +5128,19 @@ namespace PostItNote
             {
                 if (!File.Exists(FilePath)) return;
                 var root = XDocument.Load(FilePath).Root;
-                if (root == null) return;
+                if (root == null || root.Name.LocalName != "postitnotes") return;
+                var global = Settings.Global.Clone();
                 var gs = root.Element("settings");
-                if (gs != null) ReadInto(Settings.Global, gs);
-                Settings.Snap = (int?)root.Attribute("snap") != 0;
-                Settings.AllDesktops = (int?)root.Attribute("alldesktops") != 0;
-                Settings.DebugLog = (int?)root.Attribute("debuglog") != 0;
-                Settings.TraspPersist = (int?)root.Attribute("trasppersist") != 0;
+                if (gs != null) ReadInto(global, gs);
+                bool snap = (int?)root.Attribute("snap") != 0;
+                bool allDesktops = (int?)root.Attribute("alldesktops") != 0;
+                bool debugLog = (int?)root.Attribute("debuglog") != 0;
+                bool traspPersist = (int?)root.Attribute("trasppersist") != 0;
+                Settings.Global.CopyFrom(global);
+                Settings.Snap = snap;
+                Settings.AllDesktops = allDesktops;
+                Settings.DebugLog = debugLog;
+                Settings.TraspPersist = traspPersist;
                 ApplyTraspPersist();
             }
             catch (Exception ex) { DbgAlways("PeekSettings: " + ex.Message); }
@@ -4765,21 +5157,32 @@ namespace PostItNote
         {
             try
             {
+                Pending.Clear();
                 var root = XDocument.Load(path).Root;
-                if (root == null) { Dbg("Load: radice nulla"); return false; }
+                if (root == null || root.Name.LocalName != "postitnotes")
+                {
+                    Dbg("Load: radice non valida in " + Path.GetFileName(path));
+                    return false;
+                }
                 Dbg("Load: elementi note = " + System.Linq.Enumerable.Count(root.Elements("note")));
 
+                var global = Settings.Global.Clone();
                 var gs = root.Element("settings");
-                if (gs != null) ReadInto(Settings.Global, gs);
-                Settings.Snap = (int?)root.Attribute("snap") != 0;   // missing = on
-                Settings.AllDesktops = (int?)root.Attribute("alldesktops") != 0;   // missing = on
-                Settings.DebugLog = (int?)root.Attribute("debuglog") != 0;         // missing = on
-                Settings.TraspPersist = (int?)root.Attribute("trasppersist") != 0;   // missing = on
+                if (gs != null) ReadInto(global, gs);
+                bool snap = (int?)root.Attribute("snap") != 0;   // missing = on
+                bool allDesktops = (int?)root.Attribute("alldesktops") != 0;   // missing = on
+                bool debugLog = (int?)root.Attribute("debuglog") != 0;         // missing = on
+                bool traspPersist = (int?)root.Attribute("trasppersist") != 0;   // missing = on
+                Settings.Global.CopyFrom(global);
+                Settings.Snap = snap;
+                Settings.AllDesktops = allDesktops;
+                Settings.DebugLog = debugLog;
+                Settings.TraspPersist = traspPersist;
                 ApplyTraspPersist();
 
                 foreach (var el in root.Elements("note"))
                 {
-                    var d = ReadNote(el);
+                    var d = ReadNote(el, true);
                     if (d == null)
                     {
                         if (strict) throw new InvalidDataException("Biglietto illeggibile in " + path);
@@ -4794,18 +5197,23 @@ namespace PostItNote
             catch (Exception ex) { Dbg("Load: " + ex); return false; }
         }
 
-        public static void SaveAll()
+        public static bool SaveAll()
         {
-            if (RestoreInProgress || RestoreFault) return;
+            if (RestoreInProgress || RestoreFault) return false;
+            if (_loadIncomplete)
+            {
+                Dbg("SaveAll: bloccato, alcuni dati non sono stati letti completamente");
+                return false;
+            }
             try
             {
                 // If the notes file was not readable and in memory there is
                 // no note, saving would mean deleting text
                 // that could not be read: the file is not touched.
-                if (_loadFailed && OpenNotes.Count == 0 && Pending.Count == 0)
+                if (_loadFailed && !_recoveredCopy && OpenNotes.Count == 0 && Pending.Count == 0)
                 {
                     Dbg("SaveAll: bloccato (file non letto e nessun biglietto aperto): notes.xml non viene toccato");
-                    return;
+                    return false;
                 }
                 var root = new XElement("postitnotes",
                     new XAttribute("snap", Settings.Snap ? 1 : 0),
@@ -4820,8 +5228,9 @@ namespace PostItNote
                 WriteAtomic(new XDocument(root), FilePath);
                 _loadFailed = false;    // from now on the file reflects the notes in memory
                 ArchiveDay();           // the copy of the day, taken from the file just written
+                return true;
             }
-            catch (Exception ex) { Dbg("SaveAll: " + ex.Message); }
+            catch (Exception ex) { Dbg("SaveAll: " + ex.Message); return false; }
         }
 
         private static XElement Elem(string name, NoteSettings s)
@@ -4841,22 +5250,27 @@ namespace PostItNote
 
         private static void ReadInto(NoteSettings s, XElement el)
         {
+            // Parse into a temporary object: a malformed attribute must not
+            // leave the caller with a partially updated settings instance.
+            var tmp = new NoteSettings();
+            tmp.CopyFrom(s);
             var pc = Palette.All.FirstOrDefault(c => c.Name == (string)el.Attribute("color"));
-            if (pc != null) s.Color = pc;
+            if (pc != null) tmp.Color = pc;
             double op;
             if (double.TryParse((string)el.Attribute("opacity"), NumberStyles.Float, CultureInfo.InvariantCulture, out op))
-                s.Opacity = Math.Max(0.1, Math.Min(1.0, op));
+                tmp.Opacity = Math.Max(0.1, Math.Min(1.0, op));
             string fam = (string)el.Attribute("family");
-            if (!string.IsNullOrEmpty(fam)) s.FontFamily = fam;
+            if (!string.IsNullOrEmpty(fam)) tmp.FontFamily = fam;
             float sz;
             if (float.TryParse((string)el.Attribute("size"), NumberStyles.Float, CultureInfo.InvariantCulture, out sz) && sz >= 6 && sz <= 72)
-                s.FontSize = sz;
-            s.Bold = (int?)el.Attribute("bold") == 1;
-            s.Italic = (int?)el.Attribute("italic") == 1;
-            s.Title = (string)el.Attribute("title") ?? "";
-            s.TitleBold = (int?)el.Attribute("titlebold") == 1;
-            s.AutoFit = (int?)el.Attribute("autofit") != 0;   // missing = on
-            s.OnTop = (int?)el.Attribute("topmost") == 1;     // missing = normal window
+                tmp.FontSize = sz;
+            tmp.Bold = (int?)el.Attribute("bold") == 1;
+            tmp.Italic = (int?)el.Attribute("italic") == 1;
+            tmp.Title = (string)el.Attribute("title") ?? "";
+            tmp.TitleBold = (int?)el.Attribute("titlebold") == 1;
+            tmp.AutoFit = (int?)el.Attribute("autofit") != 0;   // missing = on
+            tmp.OnTop = (int?)el.Attribute("topmost") == 1;     // missing = normal window
+            s.CopyFrom(tmp);
         }
     }
 
@@ -4880,25 +5294,30 @@ namespace PostItNote
                     // The checkbox is "on" only if the Run key really points to
                     // this exe: if the program was moved or renamed, the old key
                     // is stale and the checkbox must show "off".
-                    return string.Equals(v.Trim('"'), Application.ExecutablePath,
-                                         StringComparison.OrdinalIgnoreCase);
+                    string expected = "\"" + Application.ExecutablePath + "\"";
+                    return string.Equals(v, expected, StringComparison.OrdinalIgnoreCase);
                 }
             }
             catch (Exception ex) { Store.Dbg("autostart: lettura registro non riuscita: " + ex.Message); return false; }
         }
 
-        public static void Set(bool on)
+        public static bool Set(bool on)
         {
             try
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (k == null) return;
+                    if (k == null) return false;
                     if (on) k.SetValue("PostItNote", "\"" + Application.ExecutablePath + "\"");
                     else if (k.GetValue("PostItNote") != null) k.DeleteValue("PostItNote");
                 }
+                return true;
             }
-            catch (Exception ex) { Store.Dbg("autostart: scrittura registro non riuscita: " + ex.Message); }
+            catch (Exception ex)
+            {
+                Store.Dbg("autostart: scrittura registro non riuscita: " + ex.Message);
+                return false;
+            }
         }
     }
 }

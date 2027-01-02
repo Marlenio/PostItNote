@@ -1,4 +1,4 @@
-# Post-it Note (v1.16.11)
+# Post-it Note (v1.17.0)
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![AI Assisted](https://img.shields.io/badge/Development-AI_Assisted-purple)
@@ -33,9 +33,9 @@ with a **double click on the icon** a post-it appears on the desktop.
   "Finestre magnetiche (aggancio ai bordi)", "Mostra i post-it su tutti i
   desktop" (stays greyed out if the PC has only one virtual desktop),
   "Registro di debug" (turns the debug.log diagnostics on/off),
-  "Note cancellate (storico: N)", **"Informazioni (versione 1.16.11)"** (release
+  "Note cancellate (storico: N)", **"Informazioni (versione 1.17.0)"** (release
   number, data folder and counts: see New in v1.6), "Esci". The icon
-  tooltip shows the version number ("Post-it v1.16.11 - doppio clic per un
+  tooltip shows the version number ("Post-it v1.17.0 - doppio clic per un
   nuovo biglietto").
 - Properties window (from the tray): pastel colour (yellow, green, light blue,
   purple) chosen by clicking the **dot or the coloured square next to it**,
@@ -99,6 +99,36 @@ with a **double click on the icon** a post-it appears on the desktop.
 - Single instance: a second copy of the exe is not started
   (`PostItNote.exe --esci` however asks the running instance to
   close properly, saving: handy for updates).
+
+## New in v1.17.0 (02/01/2027) - safer persistence, links and resources
+
+### What's new
+
+- **Notes are recovered even when `notes.xml` is missing.** At startup the app
+  now tries the three backup copies and the daily archives before deciding that
+  there are no notes. An unreadable or incomplete XML file is preserved and
+  automatic saves are blocked instead of silently deleting data that could not
+  be read. Corrupt Base64 text/RTF is treated as an error, not as empty text.
+- **Close, restore and exit check the writes.** A note is removed from the open
+  notes or from the deleted-notes history only after the relevant file has been
+  saved. If a write fails, the close is cancelled or the history entry is kept;
+  exiting asks before leaving without a successful save.
+- **Backup and daily archive copies are atomic.** A new copy is written and
+  flushed to a temporary file before the destination is replaced. Invalid daily
+  archives are preserved rather than overwritten.
+- **Links are restricted to HTTP, HTTPS and mailto.** `file:` and unknown
+  protocols are rejected when inserting or restoring a link, and are not opened.
+- **Formatting and window fixes.** Mixed-font selections keep their individual
+  formatting when a style is toggled; links are restored even without RTF;
+  partially replaced links are removed instead of keeping wrong coordinates.
+  The formatting context menu works with negative multi-monitor coordinates and
+  keyboard invocation. Resize limits now include width as well as height, and
+  restored notes with too little space below are recentred. "Always on top" is
+  reapplied after raising a note.
+- **GDI+ resources are released more consistently.** Temporary fonts, icon
+  paths, font-family enumerations and the color-picker dropdown are disposed;
+  the test cleanup can no longer delete a real note merely because its text
+  starts with the test filler phrase.
 
 ## New in v1.16.11 (28/12/2026) - a note never moves by itself: no more jumps to the top of the screen
 
@@ -243,7 +273,7 @@ the old hatched drawing would come back: the strip always stays readable.
 | What we wanted to verify | How | Result |
 |---|---|---|
 | The two images are clearly visible and have a transparent background | preview of the icons rendered as in the strip, zoomed | open scroll and closed scroll sharp, no halo |
-| The roll/unroll toggle changes the icon | test copy with `--stripshot` | the two strips use the right icon |
+| The roll/unroll toggle changes the icon | test copy with an isolated data folder and screenshot script | the two strips use the right icon |
 | The images are really inside the exe | inspection of the compiled file's resources | `scroll_aperta.png` and `scroll_chiusa.png` present |
 
 ## New in v1.16.5 (14/12/2026) - the open scroll, lighter: thin rods and a wavy sheet
@@ -259,7 +289,7 @@ edges** (wavy), like a scroll stretched out. The rolled-up state does not change
 
 | What we wanted to verify | How | Result |
 |---|---|---|
-| The new open icon is drawn correctly | rendering of the two scrolls to png (`--iconshot`) | wavy sheet + thin rods correct |
+| The new open icon is drawn correctly | rendering of the two scrolls to png with a test script | wavy sheet + thin rods correct |
 | The rolled-up state does not change | same rendering | identical to v1.16.4 |
 
 ## New in v1.16.4 (14/12/2026) - the scroll on the strip: one click rolls the post-it up, another reopens it
@@ -938,6 +968,9 @@ No SDK needed: it uses the .NET Framework compiler included in Windows.
   Program.cs
 ```
 
+On 32-bit Windows use `Framework\v4.0.30319\csc.exe` instead of
+`Framework64\v4.0.30319\csc.exe`; the source and the other flags are the same.
+
 `app.manifest` (since v1.16.9) makes the exe DPI-aware: on screens with scaling
 the program draws itself crisp instead of being stretched by Windows. If you
 want the old behaviour, remove the `/win32manifest:app.manifest` flag.
@@ -950,6 +983,9 @@ tray bar). If it is missing, it is regenerated with:
 .\MakeIcon.exe postit.ico
 ```
 
+The same 32-bit `Framework` compiler path can be used for `MakeIcon.cs` on a
+32-bit Windows installation.
+
 The two scroll icons (`icons\scroll_aperta.png` and `icons\scroll_chiusa.png`)
 are embedded with the `/resource` flags above: they are colour images with
 transparent background (see New in v1.16.6). If they are missing, the strip goes back to the fallback
@@ -957,8 +993,8 @@ hatched drawing.
 
 ### Test build (since v1.16.9)
 The command-line test switches (`--new`, `--desktest`, `--dumpmenu`, `--top`,
-`--testtext`, `--testfit`, `--testundo`, `--testtransp`, `--testpaste`,
-`--testclose`, `--testbig`, `--testresize`, ...)
+`--testtext`, `--testfit`, `--testpaste`, `--testclose`, `--testbig`,
+`--testresize`, `--testshrink`, `--droptest`)
 are compiled ONLY into the test build: add `/define:DEBUG` to the command
 above (and use a different `/out:`, e.g. `PostItNote_test.exe`). The
 production exe does not contain them; `--esci` (graceful exit of the running
